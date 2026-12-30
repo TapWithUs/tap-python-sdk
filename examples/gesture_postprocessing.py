@@ -1,6 +1,6 @@
 """Print processed air-gesture events from TapSDK2.
 
-The SDK filters repeats, holds, and swipes. A hold releases after 150 ms of
+The SDK filters repeats, holds, and swipes. A hold releases after 100 ms of
 idle. A second swipe of any direction is suppressed for 300 ms. Each
 registered gesture arrives once: swipe_*, click_*, drag_*, drop, fist_begin,
 fist_end.
