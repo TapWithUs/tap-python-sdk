@@ -34,7 +34,9 @@ register_air_gesture_events(cb, raw=False, filtered=False)
 cb(identifier, gesture_data) -> None
 ```
 
-By default `gesture_data` is a one-element list; `gesture_data[0]` matches [`UnifiedAirGestures`](../../reference/enumerations.md#unifiedairgestures). Pass `filtered=True` to receive processed names: `swipe_left`, `swipe_right`, `swipe_up`, `swipe_down`, `click_index`, `click_middle`, `click_ring`, `click_pinky`, `drag_index`, `drag_middle`, `drag_ring`, `drag_pinky`, `drop`, `fist_begin`, `fist_end`. The optional filter reduces duplicate swipes, latches a pinch hold until idle has lasted 100 ms, suppresses a second swipe of any direction within 300 ms of the previous swipe, and applies a 200 ms cooldown after a non-hold gesture or a confirmed hold release. A short fist (code 109) produces no processed event. The filter resets on disconnect, when the device enters standby, and when the vision model changes. `raw=True` keeps the original codes. `TapSDK2` has no air-gesture **state** register.
+By default `gesture_data` is a one-element list; `gesture_data[0]` matches [`UnifiedAirGestures`](../../reference/enumerations.md#unifiedairgestures). The SDK calls the callback once per packet.
+
+Pass `filtered=True` to receive a string event name: `swipe_left`, `swipe_right`, `swipe_up`, `swipe_down`, `click_index`, `click_middle`, `click_ring`, `click_pinky`, `drag_index`, `drag_middle`, `drag_ring`, `drag_pinky`, `drop`, `fist_begin`, `fist_end`. The callback is then `cb(identifier, event)` where `event` is that string. The SDK may call the callback once per processed event, including zero times for a packet that produces no processed event. The optional filter reduces duplicate swipes, latches a pinch hold until idle has lasted 100 ms, suppresses a second swipe of any direction within 300 ms of the previous swipe, and applies a 200 ms cooldown after a non-hold gesture or a confirmed hold release. A short fist (code 109) produces no processed event. The filter resets on disconnect, when the device enters standby, and when the vision model changes. `raw=True` keeps the original codes. `TapSDK2` has no air-gesture **state** register.
 
 ## Raw IMU
 

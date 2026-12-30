@@ -117,9 +117,18 @@ asyncio.run(main())
 | `COMBINED_GESTURE_FIST` / `FIST_HOLD` | Fist / fist held |
 | `COMBINED_GESTURE_NONE` | Hand relaxed (use as release after a hold) |
 
-Optional filtering: `sdk.register_air_gesture_events(on_filtered, filtered=True)`. Filtering gives fewer duplicate swipes, steadier holds, and a hold release about 100 ms later. `raw=True` keeps the original codes.
+Optional filtering delivers a string event name such as `swipe_left`:
 
-Tap Strap and Tap Strap 2 in Controller mode report `AirGestures` on the same callback (`UP_ONE_FINGER`, `PINCH`, `STATE_FIST`, and related codes). Normalize the payload with `first()` on every device.
+```python
+def on_filtered(identifier, event):
+    print(identifier, event)  # event is a str, for example "swipe_left"
+
+sdk.register_air_gesture_events(on_filtered, filtered=True)
+```
+
+Filtering gives fewer duplicate swipes, steadier holds, and a hold release about 100 ms later. `raw=True` keeps the original codes.
+
+Tap Strap and Tap Strap 2 in Controller mode report `AirGestures` on the same callback (`UP_ONE_FINGER`, `PINCH`, `STATE_FIST`, and related codes). On `TapSDK2`, the default payload is a one-element list; read `data[0]`.
 
 ### AI-Assisted Development
 
@@ -206,7 +215,7 @@ curl -sL https://raw.githubusercontent.com/TapWithUs/tap-python-sdk/master/insta
 - **Connect:** `await connect()` attaches and returns `TapSDK` or `TapSDK2` from firmware
 - **Input modes** (`TapSDK`): Text, Controller, Controller+Text, Raw sensors — [TapSDK how-tos](docs/v1/how-to/index.md)
 - **Features** (`TapSDK2`): `DeviceFeatures`, vision model/op-mode, IMU motion/raw, standby — [TapSDK2 how-tos](docs/v2/how-to/index.md)
-- **Events:** tap, mouse, air gesture (processed by default on `TapSDK2`), raw / IMU packets, connect/disconnect
+- **Events:** tap, mouse, air gesture (original `[code]` list by default on `TapSDK2`; `filtered=True` for processed events), raw / IMU packets, connect/disconnect
 - **Commands:** set mode / features, Spatial Control input type (TapXR), haptic sequences
 - **Spatial Control** (authorized TapXR builds): [Use Spatial Control](docs/v1/how-to/use-spatial-control.md)
 
