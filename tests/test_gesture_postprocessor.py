@@ -38,19 +38,35 @@ def test_repeated_swipe_emits_once():
     assert _feed(proc, [101, 101, 101], clock) == ["swipe_left"]
 
 
-def test_new_swipe_needs_idle_and_cooldown():
+def test_swipe_lockout_suppresses_second_swipe_within_300_ms():
     clock = Clock()
     proc = GesturePostprocessor(clock=clock)
     assert proc.process_events(101) == ["swipe_left"]
     clock.advance(10)
-    assert proc.process_events(102) == []          # no idle between swipes
-    clock.advance(10)
     assert proc.process_events(100) == []
     clock.advance(50)
-    assert proc.process_events(102) == []          # still inside 200 ms cooldown
-    clock.advance(10)
+    assert proc.process_events(102) == []          # inside 300 ms swipe lockout
+    clock.advance(250)
     assert proc.process_events(100) == []
-    clock.advance(200)
+    clock.advance(10)
+    assert proc.process_events(102) == ["swipe_right"]
+
+
+def test_slow_swipe_repeats_collapse_to_one():
+    clock = Clock()
+    proc = GesturePostprocessor(clock=clock)
+    events = []
+    for code in (101, 101, 100, 101, 101):
+        events.extend(proc.process_events(code))
+        clock.advance(40)
+    assert events == ["swipe_left"]
+
+
+def test_two_swipes_more_than_300_ms_apart_both_fire():
+    clock = Clock()
+    proc = GesturePostprocessor(clock=clock)
+    assert proc.process_events(101) == ["swipe_left"]
+    clock.advance(301)
     assert proc.process_events(102) == ["swipe_right"]
 
 
@@ -71,6 +87,34 @@ def test_hold_emits_one_drag_then_drop():
     clock.advance(10)
     assert proc.process_events(101) == []          # swipe ignored during hold
     clock.advance(10)
+    assert proc.process_events(100) == []          # idle starts the release window
+    clock.advance(150)
+    assert proc.process_events(100) == ["drop"]
+
+
+def test_short_hold_dropout_keeps_hold():
+    clock = Clock()
+    proc = GesturePostprocessor(clock=clock)
+    assert proc.process_events(110) == ["drag_index"]
+    clock.advance(10)
+    assert proc.process_events(100) == []
+    clock.advance(50)
+    assert proc.process_events(110) == []          # non-idle cancels the release
+    clock.advance(10)
+    assert proc.process_events(100) == []
+    clock.advance(100)
+    assert proc.process_events(100) == []          # still under 150 ms of idle
+    clock.advance(50)
+    assert proc.process_events(100) == ["drop"]
+
+
+def test_hold_releases_after_150_ms_idle():
+    clock = Clock()
+    proc = GesturePostprocessor(clock=clock)
+    assert proc.process_events(111) == ["drag_middle"]
+    clock.advance(10)
+    assert proc.process_events(100) == []
+    clock.advance(150)
     assert proc.process_events(100) == ["drop"]
 
 
@@ -81,6 +125,8 @@ def test_fist_hold_begin_and_end():
     clock.advance(10)
     assert proc.process_events(114) == []
     clock.advance(10)
+    assert proc.process_events(100) == []
+    clock.advance(150)
     assert proc.process_events(100) == ["fist_end"]
 
 

@@ -63,7 +63,11 @@ Letters: A = thumb, B = index, C = middle, D = ring, E = pinky. "AB" = thumb tou
 | 110-113 | `COMBINED_GESTURE_AB_HOLD` ... `AE_HOLD` | Pinch held |
 | 114 | `COMBINED_GESTURE_FIST_HOLD` | Fist held |
 
-By default the SDK filters repeats, latches holds, and applies a short cooldown. The callback receives one event per registered gesture:
+By default the SDK filters repeats, latches holds, and applies time-based windows. The callback receives one event per registered gesture:
+
+- A hold stays latched until idle has lasted at least 150 ms. A shorter dropout keeps the hold. The filter keeps the held state while it waits.
+- No two swipes, of any direction, are emitted within 300 ms of the previous swipe.
+- A 200 ms cooldown follows each non-hold gesture or confirmed hold release.
 
 | Processed event | Meaning |
 |-----------------|---------|

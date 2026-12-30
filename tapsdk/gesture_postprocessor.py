@@ -1,8 +1,9 @@
 """Filter a stream of TapSDK2 air-gesture codes into processed events.
 
-The processor matches the device post-processing used for TapXR developer
-firmware and TapBand: repeated detections collapse to one event, a pinch hold
-latches until idle, and a 200 ms cooldown follows each non-hold gesture or
+The processor filters TapXR developer firmware and TapBand air-gesture
+codes: repeated detections collapse to one event, a pinch hold latches until
+idle has lasted ``HOLD_RELEASE_MS``, swipes lock out for ``SWIPE_LOCKOUT_MS``,
+and a ``COOLDOWN_MS`` cooldown follows each non-hold gesture or confirmed
 hold release. Double-pinch aggregation stays off.
 
 ``GesturePostprocessor.process_events`` returns zero or more event names:
@@ -18,8 +19,11 @@ import time
 
 NONE = 100
 COOLDOWN_MS = 200.0
+HOLD_RELEASE_MS = 150.0
+SWIPE_LOCKOUT_MS = 300.0
 WINDOW_MS = 300.0
 HISTORY_LEN = 10
+SWIPE_CODES = {101, 102, 103, 104}
 
 _IDX_LBL = {
     100: "NONE",
@@ -98,28 +102,43 @@ def convert_v2(current, previous):
             return [_V2_TO_EVENT[current]]
         return []
     if current in ("SWIPE_LEFT", "SWIPE_RIGHT", "SWIPE_UP", "SWIPE_DOWN"):
-        return [_V2_TO_EVENT[current]]
+        if previous != current:
+            return [_V2_TO_EVENT[current]]
+        return []
     return []
 
 
 class GesturePostprocessor:
     """Debounce TapSDK2 air-gesture class indexes and emit processed events."""
 
-    def __init__(self, hold_debounce=True, aggregated_doubles=False, clock=None):
+    def __init__(
+        self,
+        hold_debounce=True,
+        aggregated_doubles=False,
+        clock=None,
+        hold_release_ms=HOLD_RELEASE_MS,
+        swipe_lockout_ms=SWIPE_LOCKOUT_MS,
+        cooldown_ms=COOLDOWN_MS,
+    ):
         self.hold_debounce = hold_debounce
         self.aggregated_doubles = aggregated_doubles
+        self.hold_release_ms = hold_release_ms
+        self.swipe_lockout_ms = swipe_lockout_ms
+        self.cooldown_ms = cooldown_ms
         self._clock = clock if clock is not None else (lambda: time.monotonic() * 1000.0)
         self.reset()
 
     def reset(self):
-        """Clear hold, cooldown, history, and pending pinch state."""
+        """Clear hold, cooldown, swipe lockout, history, and pending pinch state."""
         self._history = [NONE] * HISTORY_LEN
         self._pending = None
         self._pending_at = 0.0
         self._pending_released = False
         self._hold_active = False
         self._hold_label = None
+        self._hold_idle_since = None
         self._last_fired_at = None
+        self._last_swipe_at = None
         self._previous_output = NONE
 
     def process_events(self, class_index):
@@ -140,17 +159,28 @@ class GesturePostprocessor:
         prev = self._history[-1]
         self._append_history(class_index)
 
+        idle = class_index == NONE or name == "NONE"
         if name in _HOLDS and (not self._hold_active or class_index == self._hold_label):
             self._hold_active = True
             self._hold_label = class_index
+            self._hold_idle_since = None
             out = class_index
         elif self._hold_active:
-            if class_index == NONE:
-                self._hold_active = False
-                self._last_fired_at = now
-                out = NONE
+            if idle:
+                if self._hold_idle_since is None:
+                    self._hold_idle_since = now
+                if (now - self._hold_idle_since) >= self.hold_release_ms:
+                    self._hold_active = False
+                    self._hold_idle_since = None
+                    self._last_fired_at = now
+                    out = NONE
+                else:
+                    out = self._hold_label if self._hold_label is not None else NONE
             else:
+                self._hold_idle_since = None
                 out = self._hold_label if self._hold_label is not None else NONE
+        elif class_index in SWIPE_CODES:
+            out = class_index
         elif prev != NONE and class_index != NONE:
             out = NONE
         else:
@@ -182,11 +212,19 @@ class GesturePostprocessor:
         elif self.aggregated_doubles and name == "NONE" and self._pending is not None:
             self._pending_released = True
 
-        if self._last_fired_at is not None and (now - self._last_fired_at) < COOLDOWN_MS:
+        if self._last_fired_at is not None and (now - self._last_fired_at) < self.cooldown_ms:
+            return NONE
+        if (
+            fin in SWIPE_CODES
+            and self._last_swipe_at is not None
+            and (now - self._last_swipe_at) < self.swipe_lockout_ms
+        ):
             return NONE
         out_name = _IDX_LBL.get(fin, "NONE")
         if out_name not in _HOLDS and out_name != "NONE":
             self._last_fired_at = now
+        if fin in SWIPE_CODES:
+            self._last_swipe_at = now
         return fin
 
     def _append_history(self, class_index):

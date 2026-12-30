@@ -107,6 +107,8 @@ async def main():
 asyncio.run(main())
 ```
 
+The default filter releases a hold only after 150 ms of idle, and it emits at most one swipe of any direction in each 300 ms window.
+
 Default `TapSDK2` events:
 
 | Processed event | Meaning |
