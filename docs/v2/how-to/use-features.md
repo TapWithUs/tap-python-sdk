@@ -43,21 +43,24 @@ asyncio.run(main())
 
 ## Receive air gestures
 
-The TapXR developer firmware supports the full set: thumb swipes, pinches with hold, fist with hold. TapBand uses the same BLE API. `register_air_gesture_events` delivers processed events by default. Pass `raw=True` to receive the original codes.
+The TapXR developer firmware supports the full set: thumb swipes, pinches with hold, fist with hold. TapBand uses the same BLE API. `register_air_gesture_events` delivers the original codes by default. Pass `filtered=True` to receive processed events.
 
 ```python
-def on_air_gesture(identifier, event):
-    print(event)  # swipe_left, click_index, drag_index, drop, fist_begin, ...
+from tapsdk import UnifiedAirGestures
+
+def on_air_gesture(identifier, data):
+    gesture = UnifiedAirGestures(int(data[0]))
+    print(gesture.name)
 
 sdk.register_air_gesture_events(on_air_gesture)
-# sdk.register_air_gesture_events(on_raw, raw=True)  # original [code] list
+# sdk.register_air_gesture_events(on_filtered, filtered=True)
 await sdk.start()
 await sdk.set_feature(DeviceFeatures.MODEL_DETECTION, True)
 await sdk.set_vision_sensor_model(ModelTypes.AIR_GESTURE)
 await sdk.set_vision_sensor_op_mode(VisionSensorOpModes.STREAM)
 ```
 
-Processed names: `swipe_left` / `right` / `up` / `down`, `click_index` … `click_pinky`, `drag_index` … `drag_pinky`, `drop`, `fist_begin`, `fist_end`. A hold releases only after 100 ms of idle. A second swipe of any direction is suppressed for 300 ms after the previous swipe. Raw codes: `COMBINED_GESTURE_LEFT` / `RIGHT` / `UP` / `DOWN` (swipes), `AB`–`AE` (pinches), `AB_HOLD`–`AE_HOLD`, `FIST` / `FIST_HOLD`, `NONE` (release). See [Enumerations](../../reference/enumerations.md#unifiedairgestures) and [`examples/gesture_postprocessing.py`](https://github.com/TapWithUs/tap-python-sdk/blob/master/examples/gesture_postprocessing.py).
+Codes: `COMBINED_GESTURE_LEFT` / `RIGHT` / `UP` / `DOWN` (swipes), `AB`–`AE` (pinches), `AB_HOLD`–`AE_HOLD`, `FIST` / `FIST_HOLD`, `NONE` (release). Optional filtering gives fewer duplicate swipes, steadier holds, and a hold release about 100 ms later. See [Enumerations](../../reference/enumerations.md#unifiedairgestures) and [`examples/gesture_postprocessing.py`](https://github.com/TapWithUs/tap-python-sdk/blob/master/examples/gesture_postprocessing.py).
 
 ## Stream IMU motion
 

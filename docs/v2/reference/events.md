@@ -30,13 +30,11 @@ The second argument is a one-element list `[tapcode]` from the framed parser. Th
 ## Air gesture
 
 ```text
-register_air_gesture_events(cb, raw=False)
-cb(identifier, event) -> None
+register_air_gesture_events(cb, raw=False, filtered=False)
+cb(identifier, gesture_data) -> None
 ```
 
-By default `event` is a processed name: `swipe_left`, `swipe_right`, `swipe_up`, `swipe_down`, `click_index`, `click_middle`, `click_ring`, `click_pinky`, `drag_index`, `drag_middle`, `drag_ring`, `drag_pinky`, `drop`, `fist_begin`, `fist_end`. The SDK filters repeated packets, latches a pinch hold until idle has lasted 100 ms, suppresses a second swipe of any direction within 300 ms of the previous swipe, and applies a 200 ms cooldown after a non-hold gesture or a confirmed hold release. A short fist (code 109) produces no processed event. The filter resets on disconnect, when the device enters standby, and when the vision model changes.
-
-Pass `raw=True` to receive the original one-element list; `gesture_data[0]` matches [`UnifiedAirGestures`](../../reference/enumerations.md#unifiedairgestures). `TapSDK2` has no air-gesture **state** register.
+By default `gesture_data` is a one-element list; `gesture_data[0]` matches [`UnifiedAirGestures`](../../reference/enumerations.md#unifiedairgestures). Pass `filtered=True` to receive processed names: `swipe_left`, `swipe_right`, `swipe_up`, `swipe_down`, `click_index`, `click_middle`, `click_ring`, `click_pinky`, `drag_index`, `drag_middle`, `drag_ring`, `drag_pinky`, `drop`, `fist_begin`, `fist_end`. The optional filter reduces duplicate swipes, latches a pinch hold until idle has lasted 100 ms, suppresses a second swipe of any direction within 300 ms of the previous swipe, and applies a 200 ms cooldown after a non-hold gesture or a confirmed hold release. A short fist (code 109) produces no processed event. The filter resets on disconnect, when the device enters standby, and when the vision model changes. `raw=True` keeps the original codes. `TapSDK2` has no air-gesture **state** register.
 
 ## Raw IMU
 

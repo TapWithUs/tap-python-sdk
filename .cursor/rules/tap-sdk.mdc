@@ -14,7 +14,7 @@ When the user wants to build something with a Tap device, read `.cursor/skills/t
 - Tapcode may be `int` or `[int]`. Normalize with `v[0] if isinstance(v, (list, tuple)) else v`.
 - Callbacks run on the Bluetooth path: keep them short, never block, push work to an `asyncio.Queue`.
 - Knob and D-Pad recipes need the TapXR developer firmware or TapBand (`tap-knob`, `tap-dpad`).
-- On `TapSDK2`, `register_air_gesture_events` delivers processed events by default. Pass `raw=True` for original codes.
+- On `TapSDK2`, `register_air_gesture_events` delivers original codes by default. Ask the human before enabling `filtered=True`.
 - Read the Haptics section in `tap-build-an-app` and get the human's approval before wiring vibrations.
 - Standby: `tap-standby`. Keep the feature name `STANDBY_GESTURE_DETECTION`.
 - TapBand uses the same BLE API as TapXR and is coming soon; it is not for sale yet.

@@ -12,8 +12,9 @@ hold release. Double-pinch aggregation stays off.
 ``drag_index``, ``drag_middle``, ``drag_ring``, ``drag_pinky``,
 ``drop``, ``fist_begin``, ``fist_end``.
 
-A short fist (code 109) produces no processed event. Pass ``raw=True`` to
-``register_air_gesture_events`` to receive the original codes instead.
+A short fist (code 109) produces no processed event. Enable this filter with
+``register_air_gesture_events(..., filtered=True)``. The default callback
+receives the original codes.
 """
 import time
 

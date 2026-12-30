@@ -166,16 +166,25 @@ def test_double_aggregation_off_by_default():
     assert proc.process_events(105) == ["click_index"]
 
 
-def test_tapsdk2_default_callback_is_processed():
+def test_tapsdk2_default_callback_is_raw():
     sdk = TapSDK2(client=object())
     seen = []
-    sdk.register_air_gesture_events(lambda ident, event: seen.append(event))
+    sdk.register_air_gesture_events(lambda ident, data: seen.append(data))
+    sdk._deliver_air_gesture("id", [101])
+    sdk._deliver_air_gesture("id", [101])
+    assert seen == [[101], [101]]
+
+
+def test_tapsdk2_filtered_opt_in():
+    sdk = TapSDK2(client=object())
+    seen = []
+    sdk.register_air_gesture_events(lambda ident, event: seen.append(event), filtered=True)
     sdk._deliver_air_gesture("id", [101])
     sdk._deliver_air_gesture("id", [101])
     assert seen == ["swipe_left"]
 
 
-def test_tapsdk2_raw_opt_out():
+def test_tapsdk2_raw_flag_keeps_original_codes():
     sdk = TapSDK2(client=object())
     seen = []
     sdk.register_air_gesture_events(lambda ident, data: seen.append(data), raw=True)
@@ -184,10 +193,20 @@ def test_tapsdk2_raw_opt_out():
     assert seen == [[101], [101]]
 
 
+def test_tapsdk2_raw_wins_over_filtered():
+    sdk = TapSDK2(client=object())
+    seen = []
+    sdk.register_air_gesture_events(
+        lambda ident, data: seen.append(data), raw=True, filtered=True
+    )
+    sdk._deliver_air_gesture("id", [101])
+    assert seen == [[101]]
+
+
 def test_tapsdk2_resets_processor_on_standby_and_disconnect():
     sdk = TapSDK2(client=object())
     seen = []
-    sdk.register_air_gesture_events(lambda ident, event: seen.append(event))
+    sdk.register_air_gesture_events(lambda ident, event: seen.append(event), filtered=True)
     sdk._deliver_air_gesture("id", [110])
     sdk.on_inc_msg("id", _standby_packet(True))
     sdk._deliver_air_gesture("id", [110])
@@ -201,7 +220,7 @@ def test_tapsdk2_resets_processor_on_standby_and_disconnect():
 def test_tapsdk2_resets_processor_on_model_switch():
     sdk = TapSDK2(client=object())
     seen = []
-    sdk.register_air_gesture_events(lambda ident, event: seen.append(event))
+    sdk.register_air_gesture_events(lambda ident, event: seen.append(event), filtered=True)
     sdk._deliver_air_gesture("id", [110])
 
     async def fake_write(write_value):

@@ -54,7 +54,7 @@ Copy [scripts/quickstart.py](scripts/quickstart.py) into the project and run it.
 | Callback | `TapSDK` | `TapSDK2` |
 |----------|----------|-----------|
 | `register_tap_events` | `cb(identifier, tapcode: int)` | `cb(identifier, [tapcode])` |
-| `register_air_gesture_events` | `cb(identifier, gesture: int)` (`AirGestures`) | `cb(identifier, event: str)` processed names; `raw=True` gives `cb(identifier, [code])` |
+| `register_air_gesture_events` | `cb(identifier, gesture: int)` (`AirGestures`) | `cb(identifier, [code])` (`UnifiedAirGestures`); `filtered=True` gives processed names |
 | `register_connection_events` | `cb(sdk)` | `cb(serial: bytes)` |
 | `register_disconnection_events` | `cb(client)` | `cb(client)` |
 | mouse / motion | `register_mouse_events`: `cb(id, vx, vy, proximity)` | `register_imu_motion_data_events`: `cb(id, (dx, dy, is_mouse, [roll, pitch, yaw]))` |

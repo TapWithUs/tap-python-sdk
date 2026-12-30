@@ -126,7 +126,7 @@ See [Events](events.md) for callback shapes. Methods:
 | `register_connection_events` | `(serial_number: bytes)` |
 | `register_disconnection_events` | `(client)` |
 | `register_tap_events` | Tap gesture from model detection |
-| `register_air_gesture_events(cb, raw=False)` | Processed event names by default; `raw=True` gives original `[code]` |
+| `register_air_gesture_events(cb, raw=False, filtered=False)` | Original `[code]` by default; `filtered=True` gives processed event names |
 | `register_raw_imu_data_events` | Raw IMU packet batches |
 | `register_raw_data_events` | Alias for `register_raw_imu_data_events` |
 | `register_imu_motion_data_events` | Motion deltas + Euler angles |

@@ -9,27 +9,29 @@ Needs the TapXR developer firmware or TapBand: air gestures and IMU motion. TapB
 
 ## Interaction
 
-| User does | Processed event | D-Pad event |
-|-----------|-----------------|-------------|
-| Swipe left / right / up / down | `swipe_left` ... | `("direction", "left")` ... |
-| Short pinch thumb + index / middle / ring / pinky | `click_index` ... | `("pinch", 0..3)` (only when nothing is held) |
-| Hold a pinch | `drag_index` ... | `("hold", i)`, mode `pending` |
+| User does | Codes | Event |
+|-----------|-------|-------|
+| Swipe left / right / up / down | 101-104 | `("direction", "left")` ... |
+| Short pinch thumb + index / middle / ring / pinky | 105-108 (AB-AE) | `("pinch", 0..3)` (only when nothing is held) |
+| Hold a pinch | 110-113 | `("hold", i)`, mode `pending` |
 | ...and twist 25° or more within 1 s | IMU roll | `("mode", "rotate")`, then `("rotate", degrees)` |
 | ...and do not twist | - | after 1 s `("mode", "drag")`, then `("drag", dx, dy)` |
-| Relax the hand | `drop` | `("release", i)`: snap back or drop the item |
-| Hold a fist | `fist_begin` | `("hide",)`; then `fist_end` gives `("show",)` |
+| Relax the hand | 4 x 100 (NONE) | `("release", i)`: snap back or drop the item |
+| Hold a fist | 114 | `("hide",)`; then 2 x NONE gives `("show",)` |
 
-The SDK already filters repeated gesture packets. Feed the processed events from `register_air_gesture_events` into the template. Pass `raw=True` only if the app needs the original codes.
+Repeats of the same code within 40 ms are ignored (gesture packets stream continuously).
+
+Ask the human whether they want gesture filtering enabled. Explain briefly: filtering gives fewer duplicate swipes, steadier holds, and a hold release about 100 ms later. Enable it only if they say yes, with `register_air_gesture_events(cb, filtered=True)`. The template uses the default raw codes.
 
 ```mermaid
 stateDiagram-v2
   idle --> pending: pinch hold
   pending --> rotate: roll travel >= 25 deg
   pending --> drag: 1 s without enough roll
-  rotate --> idle: drop
-  drag --> idle: drop
+  rotate --> idle: 4 x NONE
+  drag --> idle: 4 x NONE
   idle --> hidden: fist hold
-  hidden --> idle: fist end
+  hidden --> idle: 2 x NONE
 ```
 
 ## Use the template
@@ -37,7 +39,7 @@ stateDiagram-v2
 Copy [scripts/dpad.py](scripts/dpad.py). It has:
 
 - `DpadStateMachine`: pure logic, no Bluetooth. All methods take `now` in seconds (`time.monotonic()`) and return a list of event tuples.
-  - `on_gesture(event, now)`: feed processed air-gesture events.
+  - `on_gesture(code, now)`: feed air-gesture codes.
   - `on_motion(dx, dy, roll, now)`: feed IMU motion.
   - `tick(now)`: optional; locks drag mode on time if motion packets stop.
   - `held`, `mode`, `hidden`: current state for drawing the UI.
@@ -58,6 +60,9 @@ await sdk.set_feature(DeviceFeatures.IMU_MOTION_DATA, True)
 |----------|---------|--------|
 | `rotate_lock_deg` | 25 | Roll travel needed to choose rotate. Raise it if drag is chosen too rarely. |
 | `lock_window_s` | 1.0 | Time to decide between rotate and drag. |
+| `release_after` | 4 | `NONE` packets before release. |
+| `show_after` | 2 | `NONE` packets after a fist before showing again. |
+| `debounce_s` | 0.040 | Ignore repeats of the same code in this window. |
 
 - `drag` deltas are raw device units. Multiply by a gain (TAP_EV uses about 0.45 px per unit) and clamp to the screen.
 - `rotate` gives degrees relative to the start of the hold. TAP_EV multiplies by 1.8 for a stronger visual turn.
@@ -71,4 +76,4 @@ await sdk.set_feature(DeviceFeatures.IMU_MOTION_DATA, True)
 - Menu: swipes move focus in a grid, pinch index = OK, pinch middle = back, fist = close.
 - Photo viewer: swipes = next / previous, hold + twist = rotate, hold + drag = pan.
 
-See also `tap-knob` (hold + twist for values), `tap-vision-models` (processed gesture events), and `tap-standby`.
+See also `tap-knob` (hold + twist for values), `tap-vision-models` (gesture codes and optional filtering), and `tap-standby`.

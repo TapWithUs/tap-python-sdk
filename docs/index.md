@@ -10,7 +10,7 @@ This package talks to Tap Strap, Tap Strap 2, TapXR, and TapBand over BLE. One i
 | TapXR | Available. Use the TapXR developer firmware. | Full set: taps, thumb swipes up/down/left/right, thumb-to-finger pinches with hold, fist with hold |
 | TapBand | Coming soon ([waitlist](https://www.tapwithus.com/tapband-waitlist/)). Same BLE API as TapXR. Not for sale yet. | Same full set as TapXR |
 
-On `TapSDK2`, `register_air_gesture_events` delivers processed events by default (`swipe_left`, `click_index`, `drag_index`, `drop`, `fist_begin`, `fist_end`). Pass `raw=True` to receive the original `UnifiedAirGestures` codes.
+On `TapSDK2`, `register_air_gesture_events` delivers the original `UnifiedAirGestures` codes. Pass `filtered=True` to receive processed events (`swipe_left`, `click_index`, `drag_index`, `drop`, `fist_begin`, `fist_end`).
 
 ## First program
 

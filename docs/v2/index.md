@@ -4,7 +4,7 @@ Developer firmware: `DeviceFeatures`, vision / IMU / standby commands, tap codes
 
 TapBand uses the same BLE API as TapXR and is coming soon. It is not for sale yet. Join the [TapBand waitlist](https://www.tapwithus.com/tapband-waitlist/).
 
-The TapXR developer firmware supports the full gesture set: taps, thumb swipes, pinches with hold, fist with hold. `register_air_gesture_events` delivers processed events by default. Pass `raw=True` to receive the original `UnifiedAirGestures` codes.
+The TapXR developer firmware supports the full gesture set: taps, thumb swipes, pinches with hold, fist with hold. `register_air_gesture_events` delivers the original `UnifiedAirGestures` codes. Pass `filtered=True` to receive processed events.
 
 | Goal | Section |
 |------|---------|

@@ -1,11 +1,10 @@
 """Print processed air-gesture events from TapSDK2.
 
-The SDK filters repeats, holds, and swipes. A hold releases after 100 ms of
-idle. A second swipe of any direction is suppressed for 300 ms. Each
-registered gesture arrives once: swipe_*, click_*, drag_*, drop, fist_begin,
-fist_end.
+Pass filtered=True to register_air_gesture_events. The filter reduces
+duplicate swipes, holds a pinch through short dropouts, and releases a hold
+about 100 ms after idle starts.
 
-Pass raw=True to register_air_gesture_events to print the original codes.
+Without filtered=True, the callback receives the original [code] list.
 
 Run:  python examples/gesture_postprocessing.py
 """
@@ -18,11 +17,6 @@ def on_air_gesture(identifier, event):
     print("gesture", event)
 
 
-# def on_raw_gesture(identifier, data):
-#     print("raw", data)
-# sdk.register_air_gesture_events(on_raw_gesture, raw=True)
-
-
 async def main():
     sdk = await connect()
     if not hasattr(sdk, "set_feature"):
@@ -30,7 +24,7 @@ async def main():
             "Processed air gestures need the TapXR developer firmware or TapBand."
         )
 
-    sdk.register_air_gesture_events(on_air_gesture)
+    sdk.register_air_gesture_events(on_air_gesture, filtered=True)
     await sdk.start()
     await sdk.set_feature(DeviceFeatures.MODEL_DETECTION, True)
     await sdk.set_vision_sensor_model(ModelTypes.AIR_GESTURE)

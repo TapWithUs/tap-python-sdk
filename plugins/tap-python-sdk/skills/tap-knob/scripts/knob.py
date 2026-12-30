@@ -11,12 +11,8 @@ the value (clockwise_increases=True).
 """
 import asyncio
 
-DRAG_EVENTS = {
-    "drag_index": 0,
-    "drag_middle": 1,
-    "drag_ring": 2,
-    "drag_pinky": 3,
-}
+HOLD_CODES = {110: 0, 111: 1, 112: 2, 113: 3}   # AB_HOLD..AE_HOLD -> knob index
+NONE_CODE = 100
 
 
 def wrap_degrees(delta):
@@ -25,30 +21,36 @@ def wrap_degrees(delta):
 
 
 class KnobTracker:
-    """Turns processed air-gesture events plus IMU roll into knob steps.
+    """Turns air-gesture codes plus IMU roll into knob steps.
 
-    on_gesture(event) -> "start" | "release" | None
-    on_roll(roll)     -> signed int steps (0 when idle)
-    active            -> knob index 0-3 while a pinch is held, else None
+    on_gesture(code) -> "start" | "release" | None
+    on_roll(roll)    -> signed int steps (0 when idle)
+    active           -> knob index 0-3 while a pinch is held, else None
 
     Clockwise rotation is a negative roll delta. With clockwise_increases=True
     (default), clockwise increases the value.
     """
 
-    def __init__(self, step_deg=2.0, clockwise_increases=True):
+    def __init__(self, step_deg=2.0, release_after=4, clockwise_increases=True):
         self.step_deg = step_deg
+        self.release_after = release_after
         self.clockwise_increases = clockwise_increases
         self.active = None
         self._anchor = None
+        self._none_count = 0
 
-    def on_gesture(self, event):
-        if event == "drop":
+    def on_gesture(self, code):
+        if code == NONE_CODE:
             if self.active is None:
                 return None
-            self.active = None
-            self._anchor = None
-            return "release"
-        knob = DRAG_EVENTS.get(event)
+            self._none_count += 1
+            if self._none_count >= self.release_after:
+                self.active = None
+                self._anchor = None
+                return "release"
+            return None
+        self._none_count = 0
+        knob = HOLD_CODES.get(code)
         if knob is None or knob == self.active:
             return None
         self.active = knob
@@ -83,12 +85,12 @@ async def main():
     values = [50, 50, 50, 50]
     loop = asyncio.get_running_loop()
 
-    def on_air_gesture(identifier, event):
-        result = knob.on_gesture(event)
-        if result == "start":
+    def on_air_gesture(identifier, data):
+        event = knob.on_gesture(int(data[0]))
+        if event == "start":
             print(f"knob {knob.active} grabbed")
             loop.create_task(sdk.send_vibration_sequence([100]))
-        elif result == "release":
+        elif event == "release":
             print("released")
 
     def on_motion(identifier, motion):

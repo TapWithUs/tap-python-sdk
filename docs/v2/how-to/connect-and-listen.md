@@ -74,7 +74,7 @@ from tapsdk import DeviceFeatures
 # tapcode is [int], e.g. [5] for thumb + middle — not a bare int
 sdk.register_tap_events(lambda id, tapcode: print("tap", id, tapcode))
 sdk.register_air_gesture_events(
-    lambda id, event: print("gesture", event)
+    lambda id, data: print("gesture", data)
 )
 sdk.register_imu_motion_data_events(
     lambda id, motion: print("motion", motion)

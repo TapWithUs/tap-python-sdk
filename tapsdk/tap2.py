@@ -76,7 +76,7 @@ class TapSDK2:
 
         self.tap_event_cb = None
         self.air_gesture_event_cb = None
-        self._air_gesture_raw = False
+        self._air_gesture_filtered = False
         self._gesture_processor = GesturePostprocessor(hold_debounce=True, aggregated_doubles=False)
         self.raw_data_event_cb = None
         self.imu_motion_data_cb = None
@@ -131,15 +131,16 @@ class TapSDK2:
     def register_tap_events(self, cb: Callable):
         self.tap_event_cb = cb
 
-    def register_air_gesture_events(self, cb: Callable, raw: bool = False):
-        """Register ``cb(identifier, event)`` for air gestures.
+    def register_air_gesture_events(self, cb: Callable, raw: bool = False, filtered: bool = False):
+        """Register ``cb(identifier, data)`` for air gestures.
 
-        By default ``event`` is a processed name such as ``"swipe_left"`` or
-        ``"drag_index"``. Pass ``raw=True`` to receive the original ``[code]``
-        list from the device.
+        By default ``data`` is the original ``[code]`` list from the device.
+        Pass ``filtered=True`` to receive processed event names such as
+        ``"swipe_left"`` or ``"drag_index"``. ``raw=True`` keeps the original
+        codes and is the same as the default.
         """
         self.air_gesture_event_cb = cb
-        self._air_gesture_raw = bool(raw)
+        self._air_gesture_filtered = bool(filtered) and not bool(raw)
 
     def register_raw_imu_data_events(self, cb: Callable):
         self.raw_data_event_cb = cb
@@ -168,7 +169,7 @@ class TapSDK2:
     def _deliver_air_gesture(self, sender, data):
         if not self.air_gesture_event_cb:
             return
-        if self._air_gesture_raw:
+        if not self._air_gesture_filtered:
             self.air_gesture_event_cb(sender, data)
             return
         code = data[0] if isinstance(data, (list, tuple)) else data

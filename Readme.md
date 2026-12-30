@@ -76,20 +76,22 @@ Turn the Tap on. Update firmware with Tap Manager. `connect()` attaches and retu
 
 ### Air gestures (swipes, pinches, fist)
 
-The TapXR developer firmware (and TapBand, same BLE API) supports the full set: taps, thumb swipes up/down/left/right, thumb-to-finger pinches with hold, and fist with hold. `register_air_gesture_events` delivers processed events by default (`swipe_left`, `click_index`, `drag_index`, `drop`, `fist_begin`, `fist_end`). Pass `raw=True` to receive the original `UnifiedAirGestures` codes.
+The TapXR developer firmware (and TapBand, same BLE API) supports the full set: taps, thumb swipes up/down/left/right, thumb-to-finger pinches with hold, and fist with hold. `register_air_gesture_events` delivers the original `UnifiedAirGestures` codes by default. Pass `filtered=True` to receive processed events (`swipe_left`, `click_index`, `drag_index`, `drop`, `fist_begin`, `fist_end`).
 
 ```python
 import asyncio
 from tapsdk import (
     DeviceFeatures,
     ModelTypes,
+    UnifiedAirGestures,
     VisionSensorOpModes,
     connect,
 )
 
 
-def on_air_gesture(identifier, event):
-    print(identifier, event)
+def on_air_gesture(identifier, data):
+    gesture = UnifiedAirGestures(int(data[0] if isinstance(data, (list, tuple)) else data))
+    print(identifier, gesture.name)
 
 
 async def main():
@@ -107,38 +109,17 @@ async def main():
 asyncio.run(main())
 ```
 
-The default filter releases a hold only after 100 ms of idle, and it emits at most one swipe of any direction in each 300 ms window.
-
-Default `TapSDK2` events:
-
-| Processed event | Meaning |
-|-----------------|---------|
-| `swipe_left` / `swipe_right` / `swipe_up` / `swipe_down` | Thumb swipe |
-| `click_index` / `click_middle` / `click_ring` / `click_pinky` | Short pinch |
-| `drag_index` / `drag_middle` / `drag_ring` / `drag_pinky` | Pinch hold started |
-| `drop` | Pinch hold ended |
-| `fist_begin` / `fist_end` | Fist hold started / ended |
-
-To receive the original codes, pass `raw=True`:
-
-```python
-from tapsdk import UnifiedAirGestures
-
-def on_raw_gesture(identifier, data):
-    print(identifier, UnifiedAirGestures(int(data[0])).name)
-
-sdk.register_air_gesture_events(on_raw_gesture, raw=True)
-```
-
-| `UnifiedAirGestures` (`raw=True`) | Meaning |
-|-----------------------------------|---------|
+| `UnifiedAirGestures` | Meaning |
+|----------------------|---------|
 | `COMBINED_GESTURE_LEFT` / `RIGHT` / `UP` / `DOWN` | Thumb swipe |
 | `COMBINED_GESTURE_AB` … `AE` | Short pinch (thumb + index / middle / ring / pinky) |
 | `COMBINED_GESTURE_AB_HOLD` … `AE_HOLD` | Pinch held |
 | `COMBINED_GESTURE_FIST` / `FIST_HOLD` | Fist / fist held |
-| `COMBINED_GESTURE_NONE` | Hand relaxed |
+| `COMBINED_GESTURE_NONE` | Hand relaxed (use as release after a hold) |
 
-Tap Strap and Tap Strap 2 in Controller mode report `AirGestures` on the same callback (`UP_ONE_FINGER`, `PINCH`, `STATE_FIST`, and related codes). On those devices the payload is an `int`. Normalize a list payload with `first()` when you also use `raw=True` on `TapSDK2`.
+Optional filtering: `sdk.register_air_gesture_events(on_filtered, filtered=True)`. Filtering gives fewer duplicate swipes, steadier holds, and a hold release about 100 ms later. `raw=True` keeps the original codes.
+
+Tap Strap and Tap Strap 2 in Controller mode report `AirGestures` on the same callback (`UP_ONE_FINGER`, `PINCH`, `STATE_FIST`, and related codes). Normalize the payload with `first()` on every device.
 
 ### AI-Assisted Development
 

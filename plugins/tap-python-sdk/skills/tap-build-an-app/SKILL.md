@@ -28,7 +28,7 @@ The user may not be a developer. Keep the project small, explain how to run it i
 
 SDK callbacks run on the Bluetooth path. Do not draw UI or do slow work in them. Put events on an `asyncio.Queue` and handle them in your own loop.
 
-On `TapSDK2`, `register_air_gesture_events` delivers processed events by default (`swipe_left`, `click_index`, `drag_index`, `drop`, `fist_begin`, `fist_end`). See `tap-vision-models` and [`examples/gesture_postprocessing.py`](https://github.com/TapWithUs/tap-python-sdk/blob/master/examples/gesture_postprocessing.py). Pass `raw=True` only when the app needs the original codes.
+On `TapSDK2`, `register_air_gesture_events` delivers the original `[code]` list by default. Ask the human whether they want gesture filtering enabled. Explain briefly: filtering gives fewer duplicate swipes, steadier holds, and a hold release about 100 ms later. Enable it only if they say yes, with `register_air_gesture_events(cb, filtered=True)`. See `tap-vision-models` and [`examples/gesture_postprocessing.py`](https://github.com/TapWithUs/tap-python-sdk/blob/master/examples/gesture_postprocessing.py).
 
 ```python
 import asyncio

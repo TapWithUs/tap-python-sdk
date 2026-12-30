@@ -27,8 +27,7 @@ def on_tap(identifier, tapcode):
 
 
 def on_air_gesture(identifier, gesture):
-    # TapSDK sends an int. TapSDK2 sends a processed event name by default.
-    print("air gesture", first(gesture) if not isinstance(gesture, str) else gesture)
+    print("air gesture", first(gesture))
 
 
 async def enable_input(sdk, air):
