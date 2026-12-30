@@ -107,15 +107,36 @@ async def main():
 asyncio.run(main())
 ```
 
-| `UnifiedAirGestures` | Meaning |
-|----------------------|---------|
+Default `TapSDK2` events:
+
+| Processed event | Meaning |
+|-----------------|---------|
+| `swipe_left` / `swipe_right` / `swipe_up` / `swipe_down` | Thumb swipe |
+| `click_index` / `click_middle` / `click_ring` / `click_pinky` | Short pinch |
+| `drag_index` / `drag_middle` / `drag_ring` / `drag_pinky` | Pinch hold started |
+| `drop` | Pinch hold ended |
+| `fist_begin` / `fist_end` | Fist hold started / ended |
+
+To receive the original codes, pass `raw=True`:
+
+```python
+from tapsdk import UnifiedAirGestures
+
+def on_raw_gesture(identifier, data):
+    print(identifier, UnifiedAirGestures(int(data[0])).name)
+
+sdk.register_air_gesture_events(on_raw_gesture, raw=True)
+```
+
+| `UnifiedAirGestures` (`raw=True`) | Meaning |
+|-----------------------------------|---------|
 | `COMBINED_GESTURE_LEFT` / `RIGHT` / `UP` / `DOWN` | Thumb swipe |
 | `COMBINED_GESTURE_AB` … `AE` | Short pinch (thumb + index / middle / ring / pinky) |
 | `COMBINED_GESTURE_AB_HOLD` … `AE_HOLD` | Pinch held |
 | `COMBINED_GESTURE_FIST` / `FIST_HOLD` | Fist / fist held |
-| `COMBINED_GESTURE_NONE` | Hand relaxed (use as release after a hold) |
+| `COMBINED_GESTURE_NONE` | Hand relaxed |
 
-Tap Strap and Tap Strap 2 in Controller mode report `AirGestures` on the same callback (`UP_ONE_FINGER`, `PINCH`, `STATE_FIST`, and related codes). Normalize the payload with `first()` on every device.
+Tap Strap and Tap Strap 2 in Controller mode report `AirGestures` on the same callback (`UP_ONE_FINGER`, `PINCH`, `STATE_FIST`, and related codes). On those devices the payload is an `int`. Normalize a list payload with `first()` when you also use `raw=True` on `TapSDK2`.
 
 ### AI-Assisted Development
 

@@ -13,6 +13,7 @@ ______________________
 * `TapSDK2.register_air_gesture_events` now delivers processed events by default (`swipe_left`, `click_index`, `drag_index`, `drop`, `fist_begin`, `fist_end`). Pass `raw=True` to receive the original codes. The filter resets on disconnect, standby, and vision-model switch. See [`examples/gesture_postprocessing.py`](https://github.com/TapWithUs/tap-python-sdk/blob/master/examples/gesture_postprocessing.py).
 * Knob skill: clockwise roll increases the value by default (`clockwise_increases=True`); default step is 2°.
 * Agent skills: central Haptics guidance in `tap-build-an-app` (100 ms single haptic; approval before wiring), a `tap-standby` skill, and processed-event templates for knob and D-Pad.
+* README air-gesture section lists the default processed events and a `raw=True` example for the original codes.
 
 ### Bug fixes
 
