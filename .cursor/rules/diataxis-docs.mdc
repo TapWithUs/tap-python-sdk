@@ -19,7 +19,7 @@ Folder paths `docs/v1/` and `docs/v2/` stay for published URL stability. Nav tit
 | Reference | `docs/v1/reference/`, `docs/v2/reference/` (+ shared `docs/reference/`) | Information-oriented API / type / event facts |
 | Explanation | `docs/v1/explanation/`, `docs/v2/explanation/` | Understanding-oriented background |
 
-`Readme.md` stays a short overview that links into `docs/` and the published MkDocs site, plus the shared first-run script and a short raw-gesture example. Home (`docs/index.md`) owns the one hello-tap path, the device table (including TapBand coming soon), and CTAs into each API tree.
+`Readme.md` stays a short overview that links into `docs/` and the published MkDocs site, plus the shared first-run script and a short air-gesture example. On `TapSDK2` that example uses the original codes by default, and documents optional `filtered=True` processing. Home (`docs/index.md`) owns the one hello-tap path, the device table (including TapBand coming soon), and CTAs into each API tree.
 
 ## When a code change requires doc updates
 

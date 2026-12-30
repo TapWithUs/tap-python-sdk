@@ -63,7 +63,11 @@ def on_motion(identifier, motion):
     y = min(max(y + dy * GAIN, 0), HEIGHT)
 ```
 
-**Relative rotation (roll as a dial)**: store a reference roll when the user starts (for example on a pinch-hold), then use `roll - reference`. Do not use absolute roll; it depends on how the hand is held. See `tap-knob`.
+**Relative rotation (roll as a dial)**: store a reference roll when the user starts (for example on a pinch-hold), then use `roll - reference`. Do not use absolute roll; it depends on how the hand is held. See `tap-knob`. Clockwise rotation is a negative roll change.
+
+Do not vibrate during continuous motion. If this skill later adds haptics, read the Haptics section in `tap-build-an-app` and get the human's approval first.
+
+Standby: see `tap-standby`.
 
 **Smoothing**: an exponential moving average removes jitter:
 

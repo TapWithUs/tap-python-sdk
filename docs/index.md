@@ -10,7 +10,7 @@ This package talks to Tap Strap, Tap Strap 2, TapXR, and TapBand over BLE. One i
 | TapXR | Available. Use the TapXR developer firmware. | Full set: taps, thumb swipes up/down/left/right, thumb-to-finger pinches with hold, fist with hold |
 | TapBand | Coming soon ([waitlist](https://www.tapwithus.com/tapband-waitlist/)). Same BLE API as TapXR. Not for sale yet. | Same full set as TapXR |
 
-Python, Web, iOS, and Android all receive the **raw** gesture detections from the sensor. In Python that is `register_air_gesture_events`. iOS and Android also add a processed layer (click, drag, drop with debounce). Swipes and pinches are not iOS/Android-only.
+On `TapSDK2`, `register_air_gesture_events` delivers the original `UnifiedAirGestures` codes. Pass `filtered=True` to receive processed events (`swipe_left`, `click_index`, `drag_index`, `drop`, `fist_begin`, `fist_end`).
 
 ## First program
 

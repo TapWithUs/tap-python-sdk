@@ -10,7 +10,7 @@ BLE SDK for Tap Strap, Tap Strap 2, TapXR, and TapBand. It receives taps, air ge
 
 TapBand uses the same BLE API as TapXR and is coming soon (not for sale yet): https://www.tapwithus.com/tapband-waitlist/
 
-The TapXR developer firmware supports the full gesture set: taps, thumb swipes up/down/left/right, thumb-to-finger pinches with hold, fist with hold. All four SDKs (Python, Web, iOS, Android) receive those raw detections. In Python that is `register_air_gesture_events`. Do not treat swipes or pinches as iOS/Android-only.
+The TapXR developer firmware supports the full gesture set: taps, thumb swipes up/down/left/right, thumb-to-finger pinches with hold, fist with hold. In Python, `register_air_gesture_events` delivers the original codes. Pass `filtered=True` to receive processed events.
 
 Do not describe this package as “SDK v1” or “SDK v2”. `connect()` selects `TapSDK` or `TapSDK2` from firmware. Write one path that handles both unless the user names the device.
 
@@ -56,7 +56,7 @@ asyncio.run(main())
 | Register | `TapSDK` | `TapSDK2` |
 |----------|----------|-----------|
 | `register_tap_events` | `(id, tapcode: int)` | `(id, [tapcode])` |
-| `register_air_gesture_events` | `(id, gesture: int)` -> `AirGestures` | `(id, [code])` -> `UnifiedAirGestures` |
+| `register_air_gesture_events` | `(id, gesture: int)` -> `AirGestures` | `(id, [code])` -> `UnifiedAirGestures`; `filtered=True` gives processed names |
 | `register_mouse_events` | `(id, vx, vy, proximity)` | n/a |
 | `register_imu_motion_data_events` | n/a | `(id, (dx, dy, is_mouse, [roll, pitch, yaw]))` |
 | `register_raw_data_events` | `(id, [{"type", "ts", "payload"}])` | same (alias of `register_raw_imu_data_events`) |
@@ -74,7 +74,7 @@ Tapcode bits: thumb = 1, index = 2, middle = 4, ring = 8, pinky = 16.
 - `TapSDK2` runs one vision model at a time: `TAPPING` (with `TRIGGER`) or `AIR_GESTURE` (with `STREAM`).
 - Register callbacks before `start()`. `start()` returns right away; keep the event loop alive.
 - Callbacks run on the Bluetooth notification path. Keep them short; never block. Schedule async work with `asyncio.get_running_loop().create_task(...)` or push to an `asyncio.Queue`.
-- Haptics: `await sdk.send_vibration_sequence([on_ms, off_ms, ...])`, 10-2550 ms per value, max 18 values.
+- Haptics: `await sdk.send_vibration_sequence([on_ms, off_ms, ...])`, 10-2550 ms per value, max 18 values. App guidance lives in the `tap-build-an-app` Haptics section.
 - Do not invent APIs, UUIDs, or enum values. Check `tapsdk/enumerations.py` and the docs.
 - Update firmware with the Tap Manager app. Raw sensors on `TapSDK` need Developer mode in Tap Manager.
 - Test with the real device and ask the user what they see. There is no simulator.
@@ -85,12 +85,13 @@ Tapcode bits: thumb = 1, index = 2, middle = 4, ring = 8, pinky = 16.
 |-------|---------|
 | `tap-getting-started` | install, pairing, connect, quickstart script, troubleshooting |
 | `tap-tapping` | tapcodes, finger combos, double taps, shortcuts, haptics |
-| `tap-vision-models` | model switching, `UnifiedAirGestures` (swipe, pinch, hold, fist) |
+| `tap-vision-models` | model switching, `UnifiedAirGestures` (swipe, pinch, hold, fist), optional `filtered=True` |
 | `tap-imu-motion` | pointer, tilt, roll / pitch / yaw, mouse events |
 | `tap-raw-sensors` | raw accelerometer / gyro, sensitivity, CSV logging |
 | `tap-knob` | pinch-hold + twist to change a value (TapXR developer firmware / TapBand) |
 | `tap-dpad` | swipes, pinch select, hold to rotate or drag (TapXR developer firmware / TapBand) |
-| `tap-build-an-app` | complete apps: queue pattern, browser / pygame / keyboard output |
+| `tap-standby` | device double-pinch standby, or host-only standby (TapXR developer firmware / TapBand) |
+| `tap-build-an-app` | complete apps: queue pattern, browser / pygame / keyboard output, haptics plan |
 
 Skill files live in `plugins/tap-python-sdk/skills/<name>/SKILL.md` in the SDK repository.
 

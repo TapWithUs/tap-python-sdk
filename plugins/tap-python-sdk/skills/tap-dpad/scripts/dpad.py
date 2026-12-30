@@ -144,8 +144,8 @@ async def main():
 
     def show(events):
         for event in events:
-            if event[0] in ("hold", "mode", "pinch"):
-                loop.create_task(sdk.send_vibration_sequence([40]))
+            if event[0] in ("hold", "pinch"):
+                loop.create_task(sdk.send_vibration_sequence([100]))
             if event[0] not in ("rotate", "drag"):
                 print(*event)
 

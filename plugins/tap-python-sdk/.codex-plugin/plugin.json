@@ -1,7 +1,7 @@
 {
   "name": "tap-python-sdk",
   "version": "1.0.0",
-  "description": "Skills for building Python apps with Tap Strap, TapXR, and TapBand (coming soon, same API as TapXR).",
+  "description": "Skills for building Python apps with Tap Strap, TapXR, and TapBand (coming soon, same API as TapXR), including standby.",
   "author": {
     "name": "Tap Systems"
   },

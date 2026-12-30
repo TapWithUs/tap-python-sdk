@@ -5,6 +5,9 @@ Needs the TapXR developer firmware or TapBand (air-gesture holds + IMU roll).
 Run:  python knob.py
 Hold thumb+index (AB) and roll the wrist: the value changes. Relax the hand to release.
 Each pinch (AB, AC, AD, AE) is a separate knob, so one hand controls four values.
+
+Clockwise rotation is a negative change in roll. By default clockwise increases
+the value (clockwise_increases=True).
 """
 import asyncio
 
@@ -23,11 +26,15 @@ class KnobTracker:
     on_gesture(code) -> "start" | "release" | None
     on_roll(roll)    -> signed int steps (0 when idle)
     active           -> knob index 0-3 while a pinch is held, else None
+
+    Clockwise rotation is a negative roll delta. With clockwise_increases=True
+    (default), clockwise increases the value.
     """
 
-    def __init__(self, step_deg=1.0, release_after=4):
+    def __init__(self, step_deg=2.0, release_after=4, clockwise_increases=True):
         self.step_deg = step_deg
         self.release_after = release_after
+        self.clockwise_increases = clockwise_increases
         self.active = None
         self._anchor = None
         self._none_count = 0
@@ -59,6 +66,8 @@ class KnobTracker:
         steps = int(wrap_degrees(roll - self._anchor) / self.step_deg)
         if steps:
             self._anchor = wrap_degrees(self._anchor + steps * self.step_deg)
+            if self.clockwise_increases:
+                steps = -steps
         return steps
 
 
@@ -72,7 +81,7 @@ async def main():
             "air-gesture holds and IMU roll."
         )
 
-    knob = KnobTracker(step_deg=2)
+    knob = KnobTracker()
     values = [50, 50, 50, 50]
     loop = asyncio.get_running_loop()
 
@@ -80,7 +89,7 @@ async def main():
         event = knob.on_gesture(int(data[0]))
         if event == "start":
             print(f"knob {knob.active} grabbed")
-            loop.create_task(sdk.send_vibration_sequence([40]))
+            loop.create_task(sdk.send_vibration_sequence([100]))
         elif event == "release":
             print("released")
 

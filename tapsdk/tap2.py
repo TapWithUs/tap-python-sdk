@@ -13,6 +13,7 @@ from .enumerations import (
     ModelTypes,
     VisionSensorOpModes,
 )
+from .gesture_postprocessor import GesturePostprocessor
 from .inputmodes import RawSensorsSensitivity
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,8 @@ class TapSDK2:
 
         self.tap_event_cb = None
         self.air_gesture_event_cb = None
+        self._air_gesture_filtered = False
+        self._gesture_processor = GesturePostprocessor(hold_debounce=True, aggregated_doubles=False)
         self.raw_data_event_cb = None
         self.imu_motion_data_cb = None
         self.standby_state_event_cb = None
@@ -128,8 +131,16 @@ class TapSDK2:
     def register_tap_events(self, cb: Callable):
         self.tap_event_cb = cb
 
-    def register_air_gesture_events(self, cb: Callable):
+    def register_air_gesture_events(self, cb: Callable, raw: bool = False, filtered: bool = False):
+        """Register ``cb(identifier, data)`` for air gestures.
+
+        By default ``data`` is the original ``[code]`` list from the device.
+        Pass ``filtered=True`` to receive processed event names such as
+        ``"swipe_left"`` or ``"drag_index"``. ``raw=True`` keeps the original
+        codes and is the same as the default.
+        """
         self.air_gesture_event_cb = cb
+        self._air_gesture_filtered = bool(filtered) and not bool(raw)
 
     def register_raw_imu_data_events(self, cb: Callable):
         self.raw_data_event_cb = cb
@@ -148,7 +159,22 @@ class TapSDK2:
 
     def register_disconnection_events(self, cb: Callable):
         self._disconnect_cb = cb
-        set_disconnected_callback(self.client, cb)
+        set_disconnected_callback(self.client, self._handle_disconnect)
+
+    def _handle_disconnect(self, client):
+        self._gesture_processor.reset()
+        if self._disconnect_cb:
+            self._disconnect_cb(client)
+
+    def _deliver_air_gesture(self, sender, data):
+        if not self.air_gesture_event_cb:
+            return
+        if not self._air_gesture_filtered:
+            self.air_gesture_event_cb(sender, data)
+            return
+        code = data[0] if isinstance(data, (list, tuple)) else data
+        for event in self._gesture_processor.process_events(code):
+            self.air_gesture_event_cb(sender, event)
 
     def on_inc_msg(self, sender, data):
         if not data:
@@ -171,13 +197,14 @@ class TapSDK2:
             if self.imu_motion_data_cb:
                 self.imu_motion_data_cb(sender, args['data'])
         elif args['type'] == 'air_gesture':
-            if self.air_gesture_event_cb:
-                self.air_gesture_event_cb(sender, args['data'])
+            self._deliver_air_gesture(sender, args['data'])
         elif args['type'] == 'tap_gesture':
             if self.tap_event_cb:
                 self.tap_event_cb(sender, args['data'])
         elif args['type'] == 'standby_state':
             self._resolve_pending_request(('standby_state',), args['data'])
+            if args['data']:
+                self._gesture_processor.reset()
             if self.standby_state_event_cb:
                 self.standby_state_event_cb(sender, args['data'])
         elif args['type'] == 'config_feature':
@@ -210,6 +237,7 @@ class TapSDK2:
             raise ValueError("model must be of type ModelTypes")
         write_value = encoder.encode_set_vision_sensor_model(model.value)
         await self._write_tap_gatt_char(write_value)
+        self._gesture_processor.reset()
 
     async def set_imu_sensitivity(
         self,
@@ -304,8 +332,7 @@ class TapSDK2:
         """Start GATT notifications on an already-connected client."""
         if not client_connected(self.client):
             raise ConnectionError("Tap client is not connected; call connect() or run() first")
-        if self._disconnect_cb:
-            set_disconnected_callback(self.client, self._disconnect_cb)
+        set_disconnected_callback(self.client, self._handle_disconnect)
         await self.client.start_notify(tap_data_read_characteristic, self.on_inc_msg)
         self.device_serial_number = await self.client.read_gatt_char(
             serial_number_characteristic,

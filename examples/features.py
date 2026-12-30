@@ -8,7 +8,6 @@ from tapsdk.enumerations import (  # noqa: F401
     ImuAcclSensitivity,
     ImuGyroSensitivity,
     ModelTypes,
-    UnifiedAirGestures,
     VisionSensorOpModes,
 )
 import asyncio
@@ -84,8 +83,7 @@ def on_air_gesture_event(identifier, gesture_data):
     air_gesture_pps = (air_total_packets / elapsed) if elapsed > 0 else 0.0
 
     serial_str = identifier.decode("utf-8") if isinstance(identifier, (bytes, bytearray)) else str(identifier)
-    logger.info(
-        f"[{serial_str}] Unified Air Gesture: {UnifiedAirGestures(int(gesture_data[0])).name} ")
+    logger.info(f"[{serial_str}] Air gesture: {gesture_data}")
     if air_total_packets > 14:
         air_total_packets = 0
         air_first_packet_time = 0

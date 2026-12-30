@@ -30,11 +30,13 @@ The second argument is a one-element list `[tapcode]` from the framed parser. Th
 ## Air gesture
 
 ```text
-register_air_gesture_events(cb)
+register_air_gesture_events(cb, raw=False, filtered=False)
 cb(identifier, gesture_data) -> None
 ```
 
-`gesture_data` is a one-element list; `gesture_data[0]` matches [`UnifiedAirGestures`](../../reference/enumerations.md#unifiedairgestures). These are the raw detections (swipes, pinches with hold, fist with hold). Python, Web, iOS, and Android all receive them; iOS and Android also add a processed click/drag/drop layer. `TapSDK2` has no air-gesture **state** register.
+By default `gesture_data` is a one-element list; `gesture_data[0]` matches [`UnifiedAirGestures`](../../reference/enumerations.md#unifiedairgestures). The SDK calls the callback once per packet.
+
+Pass `filtered=True` to receive a string event name: `swipe_left`, `swipe_right`, `swipe_up`, `swipe_down`, `click_index`, `click_middle`, `click_ring`, `click_pinky`, `drag_index`, `drag_middle`, `drag_ring`, `drag_pinky`, `drop`, `fist_begin`, `fist_end`. The callback is then `cb(identifier, event)` where `event` is that string. The SDK may call the callback once per processed event, including zero times for a packet that produces no processed event. The optional filter reduces duplicate swipes, latches a pinch hold until idle has lasted 100 ms, suppresses a second swipe of any direction within 300 ms of the previous swipe, and applies a 200 ms cooldown after a non-hold gesture or a confirmed hold release. A short fist (code 109) produces no processed event. The filter resets on disconnect, when the device enters standby, and when the vision model changes. `raw=True` keeps the original codes. `TapSDK2` has no air-gesture **state** register.
 
 ## Raw IMU
 
@@ -69,4 +71,4 @@ register_standby_state_events(cb)
 cb(identifier, is_standby: bool) -> None
 ```
 
-Also resolved by `get_standby_state()`. Enable related detection with `DeviceFeatures.STANDBY_GESTURE_DETECTION` when needed.
+Also resolved by `get_standby_state()`. `DeviceFeatures.STANDBY_GESTURE_DETECTION` is on by default: a double pinch enters or leaves standby, and this callback reports the resulting state. Turn the feature off when only the app should change standby.

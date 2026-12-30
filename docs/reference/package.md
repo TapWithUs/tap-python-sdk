@@ -37,6 +37,7 @@ Version string: `tapsdk.__version__`.
 | `tapsdk.enumerations` | Public enums |
 | `tapsdk.parsers` | Notification payload parsers |
 | `tapsdk.encoder` | `TapSDK2` outbound framed commands |
+| `tapsdk.gesture_postprocessor` | Filter `TapSDK2` air-gesture codes into processed events |
 
 ## GATT characteristics (SDK-owned)
 

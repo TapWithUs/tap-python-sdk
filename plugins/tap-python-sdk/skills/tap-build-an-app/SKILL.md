@@ -18,14 +18,17 @@ The user may not be a developer. Keep the project small, explain how to run it i
    - twist-to-adjust value: `tap-knob` (TapXR developer firmware / TapBand)
    - directions + select + drag/rotate: `tap-dpad` (TapXR developer firmware / TapBand)
    - data recording: `tap-raw-sensors`
+   - standby and wake: `tap-standby` (TapXR developer firmware / TapBand)
 4. **Pick the output** (pattern below).
 5. **Build one interaction, test it with the user, then add the next.**
-6. **Give feedback**: haptics (`send_vibration_sequence`) and on-screen state, so the user knows the gesture was seen.
+6. **Give feedback**: follow the **Haptics** section below, and show on-screen state, so the user knows the gesture was seen.
 7. **Deliver**: one folder, a `requirements.txt`, and one run command (`python app.py`).
 
 ## Core pattern: callbacks to a queue
 
-SDK callbacks run on the Bluetooth path. Do not draw UI or do slow work in them. Put events on an `asyncio.Queue` and handle them in your own loop:
+SDK callbacks run on the Bluetooth path. Do not draw UI or do slow work in them. Put events on an `asyncio.Queue` and handle them in your own loop.
+
+On `TapSDK2`, `register_air_gesture_events` delivers the original `[code]` list by default. Ask the human whether they want gesture filtering enabled. Explain briefly: filtering gives fewer duplicate swipes, steadier holds, and a hold release about 100 ms later. Enable it only if they say yes, with `register_air_gesture_events(cb, filtered=True)`. See `tap-vision-models` and [`examples/gesture_postprocessing.py`](https://github.com/TapWithUs/tap-python-sdk/blob/master/examples/gesture_postprocessing.py).
 
 ```python
 import asyncio
@@ -59,6 +62,27 @@ async def main():
 
 asyncio.run(main())
 ```
+
+## Haptics
+
+Use haptics to tell the user that a gesture has been registered, without overwhelming them.
+
+- **Agree on a plan first.** Before wiring in any haptic, follow the verification instruction in this section: propose which events buzz, with which pattern and duration, and wait for the human's approval.
+- **One haptic per registered gesture.** Vibrate once when an actionable gesture is detected. Do not vibrate on repeated packets, every knob step, continuous dragging or cursor movement. If one gesture produces several events, choose one of them.
+- **Send the vibration** with `await sdk.send_vibration_sequence(...)`. Pass alternating on and off durations in milliseconds, starting with on, in 10 ms steps. A sequence can contain up to 18 values. The minimums in this guidance are stricter than the values the SDK technically accepts.
+
+| Device | Motors | Single haptic | Bursts |
+|--------|--------|---------------|--------|
+| TapXR, Tap Strap, Tap Strap 2 | TapXR: ERM, more prominent vibration | At least 100 ms | At least 50 ms per pulse |
+| TapBand | LRA, subtler vibration | 100 ms | 40 ms per pulse |
+| TapWB, TapClip | LRA, subtler vibration | 100 ms | 40 ms per pulse |
+
+- **Never go below these minimums.** On TapXR, Tap Strap and Tap Strap 2, a single haptic is at least 100 ms; 50 ms pulses are only for bursts, for example 50 ms on, 100 ms off, 50 ms on. On TapBand, TapWB, and TapClip, use 100 ms for a single haptic and 40 ms per pulse in bursts. Limit bursts to 3 pulses, with at least a 100 ms pause between pulses.
+- **Several or unknown devices.** If the app supports several device models, use the longest values: those for TapXR, Tap Strap and Tap Strap 2. If the device is unknown, ask the developer which device the app targets, and use the same longer values until then.
+- **Reserve bursts** for less frequent events, such as an error or the end of a mode, so they remain distinct from ordinary confirmations.
+- **Follow the approved plan.** Wire in exactly the haptics the human approved. Do not add separate settings to turn individual haptics on or off.
+
+**Verify the haptics plan with the human.** Before adding or changing any vibration code, show the human a haptics plan. For each device the app supports, list every event that will vibrate, why it needs feedback, and the pattern: each vibration and pause in milliseconds, plus the total duration. Also list the main events that will stay silent. Check that every vibration meets the minimum for that device and that a single gesture does not trigger several vibrations. Combine the recommendations from all skills used in the app into one plan. Do not wire in haptics until the human explicitly approves the plan, even when copying a template that already contains vibrations. If the human requests changes, show the revised plan and wait again. Ask again if a later change adds a haptic event or changes a pattern. Wire in only the approved plan, without adding settings to enable or disable individual haptics.
 
 ## Output patterns
 
@@ -122,3 +146,4 @@ threading.Thread(target=lambda: asyncio.run(tap_main(q)), daemon=True).start()
 - Show connection status on screen ("Connecting...", "Connected", "Disconnected").
 - macOS: Bluetooth permission for the terminal; Accessibility permission when sending keys.
 - If the device does not connect, use the troubleshooting table in `tap-getting-started`.
+- For standby and wake, use `tap-standby`.

@@ -41,13 +41,25 @@ def test_skill_frontmatter(skill):
 
 
 def test_knob_steps_and_release():
-    k = knob.KnobTracker(step_deg=2, release_after=4)
+    k = knob.KnobTracker()
+    assert k.step_deg == 2.0
+    assert k.clockwise_increases is True
     assert k.on_roll(10) == 0                       # idle: no steps
     assert k.on_gesture(111) == "start" and k.active == 1
     assert k.on_roll(10) == 0                       # first roll sets the reference
-    assert [k.on_roll(r) for r in (11, 12, 15, 9)] == [0, 1, 1, -2]
+    # Positive roll is counterclockwise, so the default direction decreases.
+    assert [k.on_roll(r) for r in (11, 12, 15, 9)] == [0, -1, -1, 2]
+    # Negative roll is clockwise, so the value increases.
+    k2 = knob.KnobTracker()
+    k2.on_gesture(110)
+    k2.on_roll(10)
+    assert k2.on_roll(6) == 2
+    k3 = knob.KnobTracker(clockwise_increases=False)
+    k3.on_gesture(110)
+    k3.on_roll(10)
+    assert k3.on_roll(6) == -2
     assert k.on_gesture(110) == "start" and k.active == 0  # switching pinch re-grabs
-    assert k.on_roll(179) == 0 and k.on_roll(-177) == 2    # 4 deg across +/-180, not -356
+    assert k.on_roll(179) == 0 and k.on_roll(-177) == -2   # 4 deg across +/-180, not -356
     assert [k.on_gesture(100) for _ in range(4)] == [None, None, None, "release"]
     assert k.active is None
 

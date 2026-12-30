@@ -51,7 +51,7 @@ Reported by air-gesture state events (`0x14` notifications) on `TapSDK`.
 
 ## `UnifiedAirGestures`
 
-Raw unified air-gesture codes from `TapSDK2` (`register_air_gesture_events`). Full set on the TapXR developer firmware and TapBand: swipes, pinches with hold, fist with hold.
+Raw unified air-gesture codes from `TapSDK2` (`register_air_gesture_events`). Full set on the TapXR developer firmware and TapBand: swipes, pinches with hold, fist with hold. Pass `filtered=True` to receive processed event names instead.
 
 | Member | Value |
 |--------|-------|
@@ -100,7 +100,7 @@ Raw unified air-gesture codes from `TapSDK2` (`register_air_gesture_events`). Fu
 | `MODEL_DETECTION` | 1 | Tap / air-gesture model events |
 | `IMU_MOTION_DATA` | 2 | Motion deltas + Euler |
 | `TRIGGER_DETECTIONS` | 3 | Reserved; not implemented yet |
-| `STANDBY_GESTURE_DETECTION` | 4 | Standby gesture events |
+| `STANDBY_GESTURE_DETECTION` | 4 | Double-pinch standby detection; on by default |
 
 ## `FingerAcclSensitivity`
 

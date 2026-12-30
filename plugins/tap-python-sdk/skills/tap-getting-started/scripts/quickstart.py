@@ -53,7 +53,7 @@ async def main(air):
     print("connected,", type(sdk).__name__)
     await enable_input(sdk, air)
 
-    await sdk.send_vibration_sequence([100, 100, 100])
+    await sdk.send_vibration_sequence([100])
     print("ready - tap your fingers (Ctrl+C to quit)")
     await asyncio.Event().wait()
 

@@ -74,7 +74,8 @@ class UnifiedAirGestures(Enum):
     """Raw air-gesture codes from TapXR developer firmware and TapBand.
 
     Thumb swipes, thumb-to-finger pinches with hold, and fist with hold.
-    Delivered by ``register_air_gesture_events``.
+    Delivered by ``register_air_gesture_events``. Pass ``filtered=True`` to
+    receive processed event names instead of these codes.
     """
 
     COMBINED_GESTURE_NONE = 100

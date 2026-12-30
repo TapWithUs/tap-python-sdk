@@ -21,6 +21,8 @@ Needs the TapXR developer firmware or TapBand: air gestures and IMU motion. TapB
 
 Repeats of the same code within 40 ms are ignored (gesture packets stream continuously).
 
+Ask the human whether they want gesture filtering enabled. Explain briefly: filtering gives fewer duplicate swipes, steadier holds, and a hold release about 100 ms later. Enable it only if they say yes, with `register_air_gesture_events(cb, filtered=True)`. The template uses the default raw codes.
+
 ```mermaid
 stateDiagram-v2
   idle --> pending: pinch hold
@@ -41,7 +43,7 @@ Copy [scripts/dpad.py](scripts/dpad.py). It has:
   - `on_motion(dx, dy, roll, now)`: feed IMU motion.
   - `tick(now)`: optional; locks drag mode on time if motion packets stop.
   - `held`, `mode`, `hidden`: current state for drawing the UI.
-- `main()`: connects, checks for `set_feature`, enables features, prints events, and buzzes on hold / mode lock / pinch.
+- `main()`: connects, checks for `set_feature`, enables features, and prints events.
 
 Required device setup (after `await sdk.start()`):
 
@@ -65,11 +67,13 @@ await sdk.set_feature(DeviceFeatures.IMU_MOTION_DATA, True)
 - `drag` deltas are raw device units. Multiply by a gain (TAP_EV uses about 0.45 px per unit) and clamp to the screen.
 - `rotate` gives degrees relative to the start of the hold. TAP_EV multiplies by 1.8 for a stronger visual turn.
 - If a drag should not stay after release, snap the item back on `("release", i)` (TAP_EV does this).
+- Read the Haptics section in `tap-build-an-app`, and get the human's approval for the haptics plan before wiring it in. Propose one 100 ms vibration when a pinch or hold is registered. Do not vibrate again on mode lock, and do not vibrate during dragging or rotating. Also propose swipes if the user needs feedback for navigation.
+- Standby: see `tap-standby`. Ignore D-Pad input while the device is in standby.
 
 ## Ideas
 
 - Browser game: 4 shapes, each selected by its pinch; hold to rotate or move it. Use the WebSocket bridge from `tap-build-an-app`.
-- Menu: swipes move focus in a grid, pinch AB = OK, pinch AC = back, fist = close.
+- Menu: swipes move focus in a grid, pinch index = OK, pinch middle = back, fist = close.
 - Photo viewer: swipes = next / previous, hold + twist = rotate, hold + drag = pan.
 
-See also `tap-knob` (hold + twist for values) and `tap-vision-models` (all gesture codes).
+See also `tap-knob` (hold + twist for values), `tap-vision-models` (gesture codes and optional filtering), and `tap-standby`.

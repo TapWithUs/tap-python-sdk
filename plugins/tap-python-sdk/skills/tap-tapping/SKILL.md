@@ -96,12 +96,15 @@ macOS: the terminal / IDE needs Accessibility permission to send keys.
 
 ## Haptic feedback
 
+Read the Haptics section in `tap-build-an-app`, and get the human's approval for the haptics plan before wiring it in.
+
+Propose one 100 ms vibration for each tap that triggers an action. For a double tap, vibrate once for the double tap, not for both taps separately. For frequent typing-style taps, propose no haptics for individual taps.
+
 ```python
-await sdk.send_vibration_sequence([80])              # short buzz
-await sdk.send_vibration_sequence([100, 100, 100])   # double buzz
+await sdk.send_vibration_sequence([100])
 ```
 
-Values are on/off durations in ms (10-2550, max 18 values). From a sync callback, schedule it: `asyncio.get_running_loop().create_task(sdk.send_vibration_sequence([80]))`.
+Values are on/off durations in ms (10-2550, max 18 values). From a sync callback, schedule it: `asyncio.get_running_loop().create_task(sdk.send_vibration_sequence([100]))`.
 
 ## Docs
 

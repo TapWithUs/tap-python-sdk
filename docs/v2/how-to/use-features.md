@@ -43,7 +43,7 @@ asyncio.run(main())
 
 ## Receive air gestures
 
-The TapXR developer firmware supports the full set: thumb swipes, pinches with hold, fist with hold. TapBand uses the same BLE API. Python, Web, iOS, and Android all receive these **raw** detections. In Python that is `register_air_gesture_events`. iOS and Android also add a processed click/drag/drop layer.
+The TapXR developer firmware supports the full set: thumb swipes, pinches with hold, fist with hold. TapBand uses the same BLE API. `register_air_gesture_events` delivers the original codes by default. Pass `filtered=True` to receive processed events.
 
 ```python
 from tapsdk import UnifiedAirGestures
@@ -59,7 +59,16 @@ await sdk.set_vision_sensor_model(ModelTypes.AIR_GESTURE)
 await sdk.set_vision_sensor_op_mode(VisionSensorOpModes.STREAM)
 ```
 
-Codes: `COMBINED_GESTURE_LEFT` / `RIGHT` / `UP` / `DOWN` (swipes), `AB`–`AE` (pinches), `AB_HOLD`–`AE_HOLD`, `FIST` / `FIST_HOLD`, `NONE` (release). See [Enumerations](../../reference/enumerations.md#unifiedairgestures).
+Codes: `COMBINED_GESTURE_LEFT` / `RIGHT` / `UP` / `DOWN` (swipes), `AB`–`AE` (pinches), `AB_HOLD`–`AE_HOLD`, `FIST` / `FIST_HOLD`, `NONE` (release). Optional filtering gives fewer duplicate swipes, steadier holds, and a hold release about 100 ms later. With `filtered=True`, the callback receives a string event name:
+
+```python
+def on_filtered(identifier, event):
+    print(event)  # str, for example "swipe_left"
+
+sdk.register_air_gesture_events(on_filtered, filtered=True)
+```
+
+See [Enumerations](../../reference/enumerations.md#unifiedairgestures) and [`examples/gesture_postprocessing.py`](https://github.com/TapWithUs/tap-python-sdk/blob/master/examples/gesture_postprocessing.py).
 
 ## Stream IMU motion
 
@@ -83,7 +92,15 @@ Packet dicts use `type` / `ts` / `payload`. See [Events](../reference/events.md#
 
 ## Standby
 
+`STANDBY_GESTURE_DETECTION` is on by default. A double pinch puts the device in standby, and a double pinch wakes it. The device changes state on its own. Listen with `register_standby_state_events`. On wake, the device restores IMU settings, detectors, feature flags, and the camera with the last operating mode and model. The app does not need to re-apply anything.
+
+To let only the app control standby, turn the feature off, confirm with `get_feature`, and provide a wake path such as a button before sending the device to standby.
+
 ```python
+sdk.register_standby_state_events(lambda id, standby: print("standby", standby))
+await sdk.start()
+print("standby", await sdk.get_standby_state())
+
 await sdk.set_feature(DeviceFeatures.STANDBY_GESTURE_DETECTION, True)
 await sdk.set_standby_state(False)
 is_standby = await sdk.get_standby_state()
