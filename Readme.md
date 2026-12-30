@@ -74,30 +74,22 @@ The script switches the Tap out of keyboard mode. Call that enable step after `s
 
 Turn the Tap on. Update firmware with Tap Manager. `connect()` attaches and returns `TapSDK` or `TapSDK2` from the firmware. You do not pick a protocol. More: [`examples/connect.py`](examples/connect.py).
 
-### Air gestures (raw swipes, pinches, fist)
+### Air gestures (swipes, pinches, fist)
 
-Python, Web, iOS, and Android all receive the **raw** gesture detections from the sensor. In Python that is `register_air_gesture_events`. iOS and Android also add a processed layer (click, drag, drop with debounce). Swipes and pinches are not iOS/Android-only.
-
-The TapXR developer firmware (and TapBand, same BLE API) supports the full set: taps, thumb swipes up/down/left/right, thumb-to-finger pinches with hold, and fist with hold. Codes match `UnifiedAirGestures`.
+The TapXR developer firmware (and TapBand, same BLE API) supports the full set: taps, thumb swipes up/down/left/right, thumb-to-finger pinches with hold, and fist with hold. `register_air_gesture_events` delivers processed events by default (`swipe_left`, `click_index`, `drag_index`, `drop`, `fist_begin`, `fist_end`). Pass `raw=True` to receive the original `UnifiedAirGestures` codes.
 
 ```python
 import asyncio
 from tapsdk import (
     DeviceFeatures,
     ModelTypes,
-    UnifiedAirGestures,
     VisionSensorOpModes,
     connect,
 )
 
 
-def first(value):
-    return value[0] if isinstance(value, (list, tuple)) else value
-
-
-def on_air_gesture(identifier, data):
-    gesture = UnifiedAirGestures(int(first(data)))
-    print(identifier, gesture.name)
+def on_air_gesture(identifier, event):
+    print(identifier, event)
 
 
 async def main():
@@ -180,6 +172,7 @@ curl -sL https://raw.githubusercontent.com/TapWithUs/tap-python-sdk/master/insta
 - **tap-raw-sensors**: raw accelerometer and gyro streams, sensitivity, CSV logging
 - **tap-knob**: hold a pinch and twist to turn a value up or down (TapXR developer firmware / TapBand)
 - **tap-dpad**: swipe for directions, pinch to select, hold to rotate or drag (TapXR developer firmware / TapBand)
+- **tap-standby**: device double-pinch standby, or host-only standby control
 - **tap-build-an-app**: turn Tap events into a complete app: browser page, game, keyboard control
 
 #### Onboard your agent
@@ -209,7 +202,7 @@ curl -sL https://raw.githubusercontent.com/TapWithUs/tap-python-sdk/master/insta
 - **Connect:** `await connect()` attaches and returns `TapSDK` or `TapSDK2` from firmware
 - **Input modes** (`TapSDK`): Text, Controller, Controller+Text, Raw sensors — [TapSDK how-tos](docs/v1/how-to/index.md)
 - **Features** (`TapSDK2`): `DeviceFeatures`, vision model/op-mode, IMU motion/raw, standby — [TapSDK2 how-tos](docs/v2/how-to/index.md)
-- **Events:** tap, mouse, air gesture (raw detections), raw / IMU packets, connect/disconnect
+- **Events:** tap, mouse, air gesture (processed by default on `TapSDK2`), raw / IMU packets, connect/disconnect
 - **Commands:** set mode / features, Spatial Control input type (TapXR), haptic sequences
 - **Spatial Control** (authorized TapXR builds): [Use Spatial Control](docs/v1/how-to/use-spatial-control.md)
 

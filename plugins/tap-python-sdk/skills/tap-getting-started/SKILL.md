@@ -54,7 +54,7 @@ Copy [scripts/quickstart.py](scripts/quickstart.py) into the project and run it.
 | Callback | `TapSDK` | `TapSDK2` |
 |----------|----------|-----------|
 | `register_tap_events` | `cb(identifier, tapcode: int)` | `cb(identifier, [tapcode])` |
-| `register_air_gesture_events` | `cb(identifier, gesture: int)` (`AirGestures`) | `cb(identifier, [code])` (`UnifiedAirGestures`) |
+| `register_air_gesture_events` | `cb(identifier, gesture: int)` (`AirGestures`) | `cb(identifier, event: str)` processed names; `raw=True` gives `cb(identifier, [code])` |
 | `register_connection_events` | `cb(sdk)` | `cb(serial: bytes)` |
 | `register_disconnection_events` | `cb(client)` | `cb(client)` |
 | mouse / motion | `register_mouse_events`: `cb(id, vx, vy, proximity)` | `register_imu_motion_data_events`: `cb(id, (dx, dy, is_mouse, [roll, pitch, yaw]))` |
@@ -72,8 +72,9 @@ Enable input with `hasattr(sdk, "set_input_mode")`, not a product version name.
 
 - Callbacks run on the Bluetooth notification path. Keep them short. Do not `await` or block in them.
 - To run async work from a callback, use `asyncio.get_running_loop().create_task(...)`, or put the event on an `asyncio.Queue` (see `tap-build-an-app`).
-- `send_vibration_sequence([on_ms, off_ms, on_ms, ...])` gives haptic feedback (10-2550 ms per value, up to 18 values).
+- `send_vibration_sequence([on_ms, off_ms, on_ms, ...])` gives haptic feedback (10-2550 ms per value, up to 18 values). Read the Haptics section in `tap-build-an-app`, and get the human's approval for the haptics plan before wiring it in. Propose a single 100 ms vibration when the app is first ready. Show reconnects on screen without vibrating.
 - `await sdk.get_device_info()` reads the name, firmware, and battery.
+- Standby on TapXR developer firmware and TapBand: see `tap-standby`.
 
 ## Troubleshooting
 
@@ -93,4 +94,4 @@ Debug logging: `logging.basicConfig(level=logging.INFO); logging.getLogger("taps
 ## More
 
 - Docs: https://tapwithus.github.io/tap-python-sdk/
-- Next skills: `tap-tapping`, `tap-vision-models`, `tap-imu-motion`, `tap-raw-sensors`, `tap-knob`, `tap-dpad`, `tap-build-an-app`
+- Next skills: `tap-tapping`, `tap-vision-models`, `tap-imu-motion`, `tap-raw-sensors`, `tap-knob`, `tap-dpad`, `tap-standby`, `tap-build-an-app`

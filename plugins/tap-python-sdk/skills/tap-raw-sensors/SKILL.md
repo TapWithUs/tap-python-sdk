@@ -85,6 +85,8 @@ plt.show()
 - Callbacks get batches at high rate. Append to a list or queue; write files or plot outside the callback.
 - Use `ts` for timing between samples, not `time.time()`.
 - Lower sensitivity (G2, DPS125) gives more resolution; raise it for fast, strong motion so values do not clip.
+- Do not vibrate during sensor streaming. If this skill later adds haptics, read the Haptics section in `tap-build-an-app` and get the human's approval first.
+- Standby: see `tap-standby`. Raw IMU can keep streaming in standby if `RAW_IMU_DATA` stays enabled.
 
 ## Docs
 

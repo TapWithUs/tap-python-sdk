@@ -5,11 +5,18 @@ Needs the TapXR developer firmware or TapBand (air-gesture holds + IMU roll).
 Run:  python knob.py
 Hold thumb+index (AB) and roll the wrist: the value changes. Relax the hand to release.
 Each pinch (AB, AC, AD, AE) is a separate knob, so one hand controls four values.
+
+Clockwise rotation is a negative change in roll. By default clockwise increases
+the value (clockwise_increases=True).
 """
 import asyncio
 
-HOLD_CODES = {110: 0, 111: 1, 112: 2, 113: 3}   # AB_HOLD..AE_HOLD -> knob index
-NONE_CODE = 100
+DRAG_EVENTS = {
+    "drag_index": 0,
+    "drag_middle": 1,
+    "drag_ring": 2,
+    "drag_pinky": 3,
+}
 
 
 def wrap_degrees(delta):
@@ -18,32 +25,30 @@ def wrap_degrees(delta):
 
 
 class KnobTracker:
-    """Turns air-gesture codes plus IMU roll into knob steps.
+    """Turns processed air-gesture events plus IMU roll into knob steps.
 
-    on_gesture(code) -> "start" | "release" | None
-    on_roll(roll)    -> signed int steps (0 when idle)
-    active           -> knob index 0-3 while a pinch is held, else None
+    on_gesture(event) -> "start" | "release" | None
+    on_roll(roll)     -> signed int steps (0 when idle)
+    active            -> knob index 0-3 while a pinch is held, else None
+
+    Clockwise rotation is a negative roll delta. With clockwise_increases=True
+    (default), clockwise increases the value.
     """
 
-    def __init__(self, step_deg=1.0, release_after=4):
+    def __init__(self, step_deg=2.0, clockwise_increases=True):
         self.step_deg = step_deg
-        self.release_after = release_after
+        self.clockwise_increases = clockwise_increases
         self.active = None
         self._anchor = None
-        self._none_count = 0
 
-    def on_gesture(self, code):
-        if code == NONE_CODE:
+    def on_gesture(self, event):
+        if event == "drop":
             if self.active is None:
                 return None
-            self._none_count += 1
-            if self._none_count >= self.release_after:
-                self.active = None
-                self._anchor = None
-                return "release"
-            return None
-        self._none_count = 0
-        knob = HOLD_CODES.get(code)
+            self.active = None
+            self._anchor = None
+            return "release"
+        knob = DRAG_EVENTS.get(event)
         if knob is None or knob == self.active:
             return None
         self.active = knob
@@ -59,6 +64,8 @@ class KnobTracker:
         steps = int(wrap_degrees(roll - self._anchor) / self.step_deg)
         if steps:
             self._anchor = wrap_degrees(self._anchor + steps * self.step_deg)
+            if self.clockwise_increases:
+                steps = -steps
         return steps
 
 
@@ -72,16 +79,16 @@ async def main():
             "air-gesture holds and IMU roll."
         )
 
-    knob = KnobTracker(step_deg=2)
+    knob = KnobTracker()
     values = [50, 50, 50, 50]
     loop = asyncio.get_running_loop()
 
-    def on_air_gesture(identifier, data):
-        event = knob.on_gesture(int(data[0]))
-        if event == "start":
+    def on_air_gesture(identifier, event):
+        result = knob.on_gesture(event)
+        if result == "start":
             print(f"knob {knob.active} grabbed")
-            loop.create_task(sdk.send_vibration_sequence([40]))
-        elif event == "release":
+            loop.create_task(sdk.send_vibration_sequence([100]))
+        elif result == "release":
             print("released")
 
     def on_motion(identifier, motion):

@@ -5,14 +5,14 @@ description: Switch the TapXR / TapBand vision model between TAPPING and AIR_GES
 
 # Vision models and air gestures
 
-Model switching is `TapSDK2` (`set_feature` / vision helpers). That is the TapXR developer firmware and TapBand (same BLE API; TapBand is coming soon). Python, Web, iOS, and Android all receive the **raw** detections. In Python that is `register_air_gesture_events`. Do not treat swipes or pinches as iOS/Android-only.
+Model switching is `TapSDK2` (`set_feature` / vision helpers). That is the TapXR developer firmware and TapBand (same BLE API; TapBand is coming soon). `register_air_gesture_events` delivers processed events by default. Pass `raw=True` to receive the original `UnifiedAirGestures` codes.
 
 The device runs one vision model at a time:
 
 | `ModelTypes` | Output | Callback |
 |--------------|--------|----------|
 | `TAPPING` | finger taps | `register_tap_events`: `cb(id, [tapcode])` |
-| `AIR_GESTURE` | swipes, pinches, holds, fist | `register_air_gesture_events`: `cb(id, [code])` |
+| `AIR_GESTURE` | swipes, pinches, holds, fist | `register_air_gesture_events`: `cb(id, event: str)` processed; `raw=True` gives `cb(id, [code])` |
 
 | `VisionSensorOpModes` | Meaning | Use with |
 |-----------------------|---------|----------|
@@ -23,7 +23,7 @@ The device runs one vision model at a time:
 ## Enable and switch
 
 ```python
-from tapsdk import DeviceFeatures, ModelTypes, UnifiedAirGestures, VisionSensorOpModes, connect
+from tapsdk import DeviceFeatures, ModelTypes, VisionSensorOpModes, connect
 
 async def use_air_gestures(sdk):
     await sdk.set_feature(DeviceFeatures.MODEL_DETECTION, True)
@@ -63,14 +63,47 @@ Letters: A = thumb, B = index, C = middle, D = ring, E = pinky. "AB" = thumb tou
 | 110-113 | `COMBINED_GESTURE_AB_HOLD` ... `AE_HOLD` | Pinch held |
 | 114 | `COMBINED_GESTURE_FIST_HOLD` | Fist held |
 
+By default the SDK filters repeats, latches holds, and applies a short cooldown. The callback receives one event per registered gesture:
+
+| Processed event | Meaning |
+|-----------------|---------|
+| `swipe_left` / `swipe_right` / `swipe_up` / `swipe_down` | Swipe |
+| `click_index` / `click_middle` / `click_ring` / `click_pinky` | Short pinch |
+| `drag_index` / `drag_middle` / `drag_ring` / `drag_pinky` | Pinch hold started |
+| `drop` | Pinch hold ended |
+| `fist_begin` / `fist_end` | Fist hold started / ended |
+
+A short fist (code 109) produces no processed event.
+
 ```python
-def on_air_gesture(identifier, data):
-    gesture = UnifiedAirGestures(int(data[0]))
-    if gesture is UnifiedAirGestures.COMBINED_GESTURE_LEFT:
+def on_air_gesture(identifier, event):
+    if event == "swipe_left":
         go_back()
+    elif event == "click_index":
+        select_item()
+    elif event == "drag_index":
+        begin_grab()
+    elif event == "drop":
+        end_grab()
 ```
 
-The device sends gesture packets continuously in `STREAM` mode, so the same code repeats. To act once per gesture, act when the code **changes**, or ignore repeats within about 40 ms. Holds repeat until the hand relaxes and `NONE` (100) arrives. Wait for a few `NONE` packets in a row before you treat a hold as released (see `tap-dpad`).
+Runnable sample: [`examples/gesture_postprocessing.py`](https://github.com/TapWithUs/tap-python-sdk/blob/master/examples/gesture_postprocessing.py).
+
+To receive the original codes:
+
+```python
+from tapsdk import UnifiedAirGestures
+
+def on_raw_gesture(identifier, data):
+    gesture = UnifiedAirGestures(int(data[0]))
+    print(gesture.name)
+
+sdk.register_air_gesture_events(on_raw_gesture, raw=True)
+```
+
+The SDK resets the filter on disconnect, when the device enters standby, and when the vision model changes. Do not filter processed events a second time.
+
+Read the Haptics section in `tap-build-an-app`, and get the human's approval for the haptics plan before wiring it in. Propose one 100 ms vibration when a swipe, fist, or mode switch is registered, unless another skill already gives that event a haptic. Propose a standby haptic only if the app needs it.
 
 ## Example: switch models with a gesture
 
@@ -79,8 +112,8 @@ Fist-hold switches to tapping; all-five-finger tap (31) switches back:
 ```python
 loop = asyncio.get_running_loop()
 
-def on_air_gesture(identifier, data):
-    if data[0] == UnifiedAirGestures.COMBINED_GESTURE_FIST_HOLD.value:
+def on_air_gesture(identifier, event):
+    if event == "fist_begin":
         loop.create_task(use_tapping(sdk))
 
 def on_tap(identifier, data):
@@ -90,7 +123,7 @@ def on_tap(identifier, data):
 
 ## Standby
 
-`DeviceFeatures.STANDBY_GESTURE_DETECTION` lets the user put the device in standby with a gesture. `register_standby_state_events(cb(id, is_standby))` reports changes. `await sdk.set_standby_state(False)` wakes it; `await sdk.get_standby_state()` reads it.
+See `tap-standby`. By default `STANDBY_GESTURE_DETECTION` is on: a double pinch puts the device in standby, and a double pinch wakes it. The app listens with `register_standby_state_events`. On wake the device restores its settings.
 
 ## Tap Strap / Tap Strap 2 air gestures
 

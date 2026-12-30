@@ -69,12 +69,12 @@ On `TapSDK2`, `on_connect` receives the device serial number (`bytes`). `on_disc
 ## Subscribe to input events
 
 ```python
-from tapsdk import DeviceFeatures, UnifiedAirGestures
+from tapsdk import DeviceFeatures
 
 # tapcode is [int], e.g. [5] for thumb + middle — not a bare int
 sdk.register_tap_events(lambda id, tapcode: print("tap", id, tapcode))
 sdk.register_air_gesture_events(
-    lambda id, data: print("gesture", UnifiedAirGestures(int(data[0])))
+    lambda id, event: print("gesture", event)
 )
 sdk.register_imu_motion_data_events(
     lambda id, motion: print("motion", motion)

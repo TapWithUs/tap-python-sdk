@@ -13,15 +13,28 @@ Run:  python dpad.py
 import asyncio
 import time
 
-NONE, LEFT, RIGHT, UP, DOWN = 100, 101, 102, 103, 104
-FIST_HOLD = 114
-SWIPES = {LEFT: "left", RIGHT: "right", UP: "up", DOWN: "down"}
-PINCHES = {105: 0, 106: 1, 107: 2, 108: 3}        # AB, AC, AD, AE
-HOLDS = {110: 0, 111: 1, 112: 2, 113: 3}          # AB_HOLD..AE_HOLD
+SWIPES = {
+    "swipe_left": "left",
+    "swipe_right": "right",
+    "swipe_up": "up",
+    "swipe_down": "down",
+}
+CLICKS = {
+    "click_index": 0,
+    "click_middle": 1,
+    "click_ring": 2,
+    "click_pinky": 3,
+}
+DRAGS = {
+    "drag_index": 0,
+    "drag_middle": 1,
+    "drag_ring": 2,
+    "drag_pinky": 3,
+}
 
 
 class DpadStateMachine:
-    """Turns air-gesture codes plus IMU motion into D-Pad events.
+    """Turns processed air-gesture events plus IMU motion into D-Pad events.
 
     Every method returns a list of event tuples:
       ("direction", "left"|"right"|"up"|"down")
@@ -35,13 +48,9 @@ class DpadStateMachine:
     Pass `now` in seconds (time.monotonic()).
     """
 
-    def __init__(self, rotate_lock_deg=25.0, lock_window_s=1.0, release_after=4,
-                 show_after=2, debounce_s=0.040):
+    def __init__(self, rotate_lock_deg=25.0, lock_window_s=1.0):
         self.rotate_lock_deg = rotate_lock_deg
         self.lock_window_s = lock_window_s
-        self.release_after = release_after
-        self.show_after = show_after
-        self.debounce_s = debounce_s
         self.held = None
         self.mode = None
         self.hidden = False
@@ -49,20 +58,10 @@ class DpadStateMachine:
         self._ref_roll = None
         self._last_roll = None
         self._roll_travel = 0.0
-        self._none_count = 0
-        self._last_code = None
-        self._last_code_t = -1.0
-
-    def _debounced(self, code, now):
-        if code == self._last_code and now - self._last_code_t < self.debounce_s:
-            return True
-        self._last_code, self._last_code_t = code, now
-        return False
 
     def _release(self):
         events = [("release", self.held)] if self.held is not None else []
         self.held = self.mode = self._ref_roll = self._last_roll = None
-        self._none_count = 0
         return events
 
     def _lock(self, mode):
@@ -75,39 +74,35 @@ class DpadStateMachine:
             return self._lock("rotate" if self._roll_travel >= self.rotate_lock_deg else "drag")
         return []
 
-    def on_gesture(self, code, now):
+    def on_gesture(self, event, now):
         events = self.tick(now)
-        if code == NONE:
-            self._none_count += 1
-            if self.hidden and self._none_count >= self.show_after:
+        if event == "drop":
+            events += self._release()
+            return events
+        if event == "fist_end":
+            if self.hidden:
                 self.hidden = False
-                self._none_count = 0
                 events.append(("show",))
-            elif self.held is not None and self._none_count >= self.release_after:
-                events += self._release()
             return events
         if self.hidden:
             return events
-        self._none_count = 0
 
-        if code == FIST_HOLD:
-            if not self._debounced(code, now):
-                events += self._release()
-                self.hidden = True
-                events.append(("hide",))
-        elif code in SWIPES:
-            if not self._debounced(code, now):
-                events.append(("direction", SWIPES[code]))
-        elif code in HOLDS:
-            index = HOLDS[code]
-            if index != self.held and not self._debounced(code, now):
+        if event == "fist_begin":
+            events += self._release()
+            self.hidden = True
+            events.append(("hide",))
+        elif event in SWIPES:
+            events.append(("direction", SWIPES[event]))
+        elif event in DRAGS:
+            index = DRAGS[event]
+            if index != self.held:
                 events += self._release()
                 self.held, self.mode = index, "pending"
                 self._hold_start, self._roll_travel = now, 0.0
                 events.append(("hold", index))
-        elif code in PINCHES:
-            if self.held is None and not self._debounced(code, now):
-                events.append(("pinch", PINCHES[code]))
+        elif event in CLICKS:
+            if self.held is None:
+                events.append(("pinch", CLICKS[event]))
         return events
 
     def on_motion(self, dx, dy, roll, now):
@@ -144,13 +139,13 @@ async def main():
 
     def show(events):
         for event in events:
-            if event[0] in ("hold", "mode", "pinch"):
-                loop.create_task(sdk.send_vibration_sequence([40]))
+            if event[0] in ("hold", "pinch"):
+                loop.create_task(sdk.send_vibration_sequence([100]))
             if event[0] not in ("rotate", "drag"):
                 print(*event)
 
-    def on_air_gesture(identifier, data):
-        show(dpad.on_gesture(int(data[0]), time.monotonic()))
+    def on_air_gesture(identifier, event):
+        show(dpad.on_gesture(event, time.monotonic()))
 
     def on_motion(identifier, motion):
         dx, dy, _, (roll, _, _) = motion

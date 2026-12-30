@@ -9,27 +9,27 @@ Needs the TapXR developer firmware or TapBand: air gestures and IMU motion. TapB
 
 ## Interaction
 
-| User does | Codes | Event |
-|-----------|-------|-------|
-| Swipe left / right / up / down | 101-104 | `("direction", "left")` ... |
-| Short pinch thumb + index / middle / ring / pinky | 105-108 (AB-AE) | `("pinch", 0..3)` (only when nothing is held) |
-| Hold a pinch | 110-113 | `("hold", i)`, mode `pending` |
+| User does | Processed event | D-Pad event |
+|-----------|-----------------|-------------|
+| Swipe left / right / up / down | `swipe_left` ... | `("direction", "left")` ... |
+| Short pinch thumb + index / middle / ring / pinky | `click_index` ... | `("pinch", 0..3)` (only when nothing is held) |
+| Hold a pinch | `drag_index` ... | `("hold", i)`, mode `pending` |
 | ...and twist 25° or more within 1 s | IMU roll | `("mode", "rotate")`, then `("rotate", degrees)` |
 | ...and do not twist | - | after 1 s `("mode", "drag")`, then `("drag", dx, dy)` |
-| Relax the hand | 4 x 100 (NONE) | `("release", i)`: snap back or drop the item |
-| Hold a fist | 114 | `("hide",)`; then 2 x NONE gives `("show",)` |
+| Relax the hand | `drop` | `("release", i)`: snap back or drop the item |
+| Hold a fist | `fist_begin` | `("hide",)`; then `fist_end` gives `("show",)` |
 
-Repeats of the same code within 40 ms are ignored (gesture packets stream continuously).
+The SDK already filters repeated gesture packets. Feed the processed events from `register_air_gesture_events` into the template. Pass `raw=True` only if the app needs the original codes.
 
 ```mermaid
 stateDiagram-v2
   idle --> pending: pinch hold
   pending --> rotate: roll travel >= 25 deg
   pending --> drag: 1 s without enough roll
-  rotate --> idle: 4 x NONE
-  drag --> idle: 4 x NONE
+  rotate --> idle: drop
+  drag --> idle: drop
   idle --> hidden: fist hold
-  hidden --> idle: 2 x NONE
+  hidden --> idle: fist end
 ```
 
 ## Use the template
@@ -37,11 +37,11 @@ stateDiagram-v2
 Copy [scripts/dpad.py](scripts/dpad.py). It has:
 
 - `DpadStateMachine`: pure logic, no Bluetooth. All methods take `now` in seconds (`time.monotonic()`) and return a list of event tuples.
-  - `on_gesture(code, now)`: feed air-gesture codes.
+  - `on_gesture(event, now)`: feed processed air-gesture events.
   - `on_motion(dx, dy, roll, now)`: feed IMU motion.
   - `tick(now)`: optional; locks drag mode on time if motion packets stop.
   - `held`, `mode`, `hidden`: current state for drawing the UI.
-- `main()`: connects, checks for `set_feature`, enables features, prints events, and buzzes on hold / mode lock / pinch.
+- `main()`: connects, checks for `set_feature`, enables features, and prints events.
 
 Required device setup (after `await sdk.start()`):
 
@@ -58,18 +58,17 @@ await sdk.set_feature(DeviceFeatures.IMU_MOTION_DATA, True)
 |----------|---------|--------|
 | `rotate_lock_deg` | 25 | Roll travel needed to choose rotate. Raise it if drag is chosen too rarely. |
 | `lock_window_s` | 1.0 | Time to decide between rotate and drag. |
-| `release_after` | 4 | `NONE` packets before release. |
-| `show_after` | 2 | `NONE` packets after a fist before showing again. |
-| `debounce_s` | 0.040 | Ignore repeats of the same code in this window. |
 
 - `drag` deltas are raw device units. Multiply by a gain (TAP_EV uses about 0.45 px per unit) and clamp to the screen.
 - `rotate` gives degrees relative to the start of the hold. TAP_EV multiplies by 1.8 for a stronger visual turn.
 - If a drag should not stay after release, snap the item back on `("release", i)` (TAP_EV does this).
+- Read the Haptics section in `tap-build-an-app`, and get the human's approval for the haptics plan before wiring it in. Propose one 100 ms vibration when a pinch or hold is registered. Do not vibrate again on mode lock, and do not vibrate during dragging or rotating. Also propose swipes if the user needs feedback for navigation.
+- Standby: see `tap-standby`. Ignore D-Pad input while the device is in standby.
 
 ## Ideas
 
 - Browser game: 4 shapes, each selected by its pinch; hold to rotate or move it. Use the WebSocket bridge from `tap-build-an-app`.
-- Menu: swipes move focus in a grid, pinch AB = OK, pinch AC = back, fist = close.
+- Menu: swipes move focus in a grid, pinch index = OK, pinch middle = back, fist = close.
 - Photo viewer: swipes = next / previous, hold + twist = rotate, hold + drag = pan.
 
-See also `tap-knob` (hold + twist for values) and `tap-vision-models` (all gesture codes).
+See also `tap-knob` (hold + twist for values), `tap-vision-models` (processed gesture events), and `tap-standby`.

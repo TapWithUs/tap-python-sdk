@@ -27,7 +27,8 @@ def on_tap(identifier, tapcode):
 
 
 def on_air_gesture(identifier, gesture):
-    print("air gesture", first(gesture))
+    # TapSDK sends an int. TapSDK2 sends a processed event name by default.
+    print("air gesture", first(gesture) if not isinstance(gesture, str) else gesture)
 
 
 async def enable_input(sdk, air):
@@ -53,7 +54,7 @@ async def main(air):
     print("connected,", type(sdk).__name__)
     await enable_input(sdk, air)
 
-    await sdk.send_vibration_sequence([100, 100, 100])
+    await sdk.send_vibration_sequence([100])
     print("ready - tap your fingers (Ctrl+C to quit)")
     await asyncio.Event().wait()
 
